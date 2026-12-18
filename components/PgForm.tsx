@@ -105,7 +105,7 @@ export default function PgForm({ initial }: { initial: PgFormValues }) {
         </div>
         <label className="field">Address<input type="text" name="address" defaultValue={initial.address} maxLength={200} placeholder="Building, street" /></label>
         <label className="field">Nearby landmark<input type="text" name="landmark" defaultValue={initial.landmark} maxLength={120} placeholder="Near the metro, a temple or a tech park" /></label>
-        <div className="stack" style={{ background: "var(--bg)", padding: 12, borderRadius: 10 }}>
+        <div className="stack" style={{ background: "var(--soft)", padding: 12, borderRadius: 12 }}>
           <p className="small"><b>Map location</b> {loc.lat ? <span className="badge ok">Saved</span> : <span className="badge">Not set</span>}</p>
           <p className="small muted">Stand at your PG and tap the button, so people searching "Near me" find you.</p>
           <div className="row">

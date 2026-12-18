@@ -6,7 +6,7 @@ export default function Gallery({ photos, name }: { photos: string[]; name: stri
   if (!photos.length) return <div className="card empty" style={{ aspectRatio: "16/9", display: "grid", placeItems: "center" }}>No photos yet</div>;
   return (
     <div>
-      <div style={{ aspectRatio: "4 / 3", borderRadius: 14, overflow: "hidden", background: "#e9edf6" }}>
+      <div style={{ aspectRatio: "4 / 3", borderRadius: 16, overflow: "hidden", background: "var(--soft)" }}>
         <img src={photos[i]} alt={`${name}, photo ${i + 1} of ${photos.length}`} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
       </div>
       {photos.length > 1 && (

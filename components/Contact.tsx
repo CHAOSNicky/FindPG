@@ -2,7 +2,7 @@
 import { useEffect } from "react";
 import { prettyPhone } from "@/lib/format";
 
-function track(pg: string, kind: "views" | "calls" | "whatsapps") {
+export function track(pg: string, kind: "views" | "calls" | "whatsapps") {
   const body = JSON.stringify({ pg, kind });
   try {
     if (navigator.sendBeacon) navigator.sendBeacon("/api/track", new Blob([body], { type: "application/json" }));
@@ -28,7 +28,7 @@ export function ContactButtons({ pg, phone, whatsapp, name }: { pg: string; phon
   const text = encodeURIComponent(`Hi, I saw ${name} on FindPG. Is a bed still free?`);
   return (
     <div className="row" style={{ gap: 10 }}>
-      <a className="btn primary grow" href={`tel:+91${phone}`} onClick={() => track(pg, "calls")}>📞 Call {prettyPhone(phone)}</a>
+      <a className="btn primary grow" href={`tel:+91${phone}`} onClick={() => track(pg, "calls")}>Call {prettyPhone(phone)}</a>
       <a className="btn green grow" href={`https://wa.me/91${whatsapp}?text=${text}`} target="_blank" rel="noopener noreferrer" onClick={() => track(pg, "whatsapps")}>WhatsApp</a>
     </div>
   );

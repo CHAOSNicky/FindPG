@@ -6,6 +6,10 @@ import type { Listing } from "@/lib/types";
 import { GENDERS, SHARING, STALE_DAYS } from "@/lib/constants";
 import { distanceKm, inr } from "@/lib/format";
 import TimeAgo from "./TimeAgo";
+import HeroArt from "./HeroArt";
+import { track } from "./Contact";
+
+export type HeroStats = { totalBeds: number; withBeds: number; today: number; area: string };
 
 type Pt = { lat: number; lng: number };
 
@@ -19,7 +23,7 @@ function minRent(p: Listing, share: string) {
   return v.length ? Math.min(...v.map((x) => x.rent)) : null;
 }
 
-export default function Browse({ listings, serverNow, ticker }: { listings: Listing[]; serverNow: number; ticker?: React.ReactNode }) {
+export default function Browse({ listings, serverNow, ticker, stats }: { listings: Listing[]; serverNow: number; ticker?: React.ReactNode; stats: HeroStats }) {
   const [q, setQ] = useState("");
   const [gender, setGender] = useState("");
   const [share, setShare] = useState("");
@@ -76,57 +80,77 @@ export default function Browse({ listings, serverNow, ticker }: { listings: List
 
   return (
     <>
-      <div className="wrap">
-        <form className="searchbar" role="search" onSubmit={(e) => e.preventDefault()} style={{ marginTop: -26, position: "relative", boxShadow: "var(--shadow)", border: "1px solid var(--line)" }}>
-          <label className="sr" htmlFor="q">Search PGs</label>
-          <input id="q" type="search" value={q} onChange={(e) => setQ(e.target.value)}
-            placeholder="Search a street, landmark or PG name" autoComplete="off" />
-          <button type="button" className="btn amber near" onClick={nearMe}>📍 Near me</button>
-        </form>
-        {locMsg && <p className="small muted" style={{ marginTop: 8 }}>{locMsg}</p>}
-        {me && <p className="small" style={{ marginTop: 8 }}>Sorted by distance from you. <button className="btn small" onClick={() => setMe(null)}>Clear</button></p>}
-        {ticker}
-
-        <div className="filters" role="group" aria-label="Filters">
-          <button type="button" className="chip" aria-pressed={!gender} onClick={() => setGender("")}>All</button>
-          {GENDERS.map((g) => (
-            <button key={g} type="button" className="chip" aria-pressed={gender === g} onClick={() => setGender(gender === g ? "" : g)}>{g}</button>
-          ))}
-          <select aria-label="Sharing type" value={share} onChange={(e) => setShare(e.target.value)}>
-            <option value="">Any sharing</option>
-            {SHARING.map((s) => <option key={s} value={s}>{s} sharing</option>)}
-          </select>
-          <select aria-label="Maximum rent" value={maxRent} onChange={(e) => setMaxRent(e.target.value)}>
-            <option value="">Any rent</option>
-            {[6000, 8000, 10000, 12000, 15000, 20000].map((r) => <option key={r} value={r}>Up to {inr(r)}</option>)}
-          </select>
-        </div>
-
-        <div className="section-title">
-          <span className="live-dot" aria-hidden="true" />
-          <h2>Beds free right now</h2>
-          <span className="muted small">{available.length} PG{available.length === 1 ? "" : "s"} · freshest updates first</span>
-        </div>
-
-        {available.length ? (
-          <div className="grid">{available.map((p) => <Card key={p.id} p={p} share={share} me={me} now={now} />)}</div>
-        ) : (
-          <div className="card empty">
-            {filtering ? "No PG with a free bed matches this. Try fewer filters." : "No beds are free right now. Check back soon: PGs update their vacancies here as beds open up."}
-          </div>
-        )}
-
-        {full.length > 0 && (
-          <>
-            <div className="section-title">
-              <h2 style={{ fontSize: 18 }}>Full right now</h2>
-              <span className="muted small">{full.length} PG{full.length === 1 ? "" : "s"}</span>
-              <button className="btn small" onClick={() => setShowFull(!showFull)}>{showFull ? "Hide" : "Show"}</button>
+      <header className="hero">
+        <div className="wrap">
+          <div className="copy">
+            <p className="kicker"><span className="live-dot" aria-hidden="true" /> Live vacancies · {stats.area}, Bangalore</p>
+            <h1>Find a PG with a bed <em>free right now</em></h1>
+            <p className="lead">PG managers update their free beds here as rooms open up. See photos, rent, sharing type and roommates, then call or WhatsApp the PG.</p>
+            <form className="search" role="search" onSubmit={(e) => { e.preventDefault(); document.getElementById("results")?.scrollIntoView({ behavior: "smooth" }); }}>
+              <label className="sr" htmlFor="q">Search PGs</label>
+              <input id="q" type="search" value={q} onChange={(e) => setQ(e.target.value)}
+                placeholder="Search a street, landmark or PG name" autoComplete="off" />
+              <button type="button" className="btn ghost" onClick={nearMe}>Near me</button>
+              <button type="submit" className="btn primary">Search</button>
+            </form>
+            {locMsg && <p className="small" style={{ marginTop: 8, opacity: 0.9 }}>{locMsg}</p>}
+            <div className="counters">
+              <div className="counter"><b>{stats.totalBeds}</b><span>beds free now</span></div>
+              <div className="counter"><b>{stats.withBeds}</b><span>PGs with space</span></div>
+              <div className="counter"><b>{stats.today}</b><span>updated today</span></div>
             </div>
-            {showFull && <div className="grid">{full.map((p) => <Card key={p.id} p={p} share="" me={me} now={now} />)}</div>}
-          </>
-        )}
-      </div>
+          </div>
+          <div className="art"><HeroArt /></div>
+        </div>
+      </header>
+
+      <section className="band" id="results">
+        <div className="wrap">
+          {ticker}
+
+          <div className="filters" role="group" aria-label="Filters">
+            <button type="button" className="chip" aria-pressed={!gender} onClick={() => setGender("")}>All</button>
+            {GENDERS.map((g) => (
+              <button key={g} type="button" className="chip" aria-pressed={gender === g} onClick={() => setGender(gender === g ? "" : g)}>{g}</button>
+            ))}
+            <select aria-label="Sharing type" value={share} onChange={(e) => setShare(e.target.value)}>
+              <option value="">Any sharing</option>
+              {SHARING.map((s) => <option key={s} value={s}>{s} sharing</option>)}
+            </select>
+            <select aria-label="Maximum rent" value={maxRent} onChange={(e) => setMaxRent(e.target.value)}>
+              <option value="">Any rent</option>
+              {[6000, 8000, 10000, 12000, 15000, 20000].map((r) => <option key={r} value={r}>Up to {inr(r)}</option>)}
+            </select>
+          </div>
+
+          <div className="section-title">
+            <span className="live-dot" aria-hidden="true" />
+            <h2>Beds free right now</h2>
+            <span className="muted small">{available.length} PG{available.length === 1 ? "" : "s"} · freshest updates first</span>
+            {me && <span className="pill">Sorted by distance <button type="button" onClick={() => setMe(null)}>Clear</button></span>}
+            {q && <span className="pill">“{q}” <button type="button" onClick={() => setQ("")}>Clear</button></span>}
+          </div>
+
+          {available.length ? (
+            <div className="grid">{available.map((p) => <Card key={p.id} p={p} share={share} me={me} now={now} />)}</div>
+          ) : (
+            <div className="empty">
+              {filtering ? <><p><b>No PG with a free bed matches this.</b></p><p>Try fewer filters or tap Near me.</p></> : <><p><b>No beds are free right now.</b></p><p>Check back soon: PGs update their vacancies here as beds open up.</p></>}
+            </div>
+          )}
+
+          {full.length > 0 && (
+            <>
+              <div className="section-title" style={{ marginTop: 30 }}>
+                <h2 style={{ fontSize: 20 }}>Full right now</h2>
+                <span className="muted small">{full.length} PG{full.length === 1 ? "" : "s"}</span>
+                <button className="btn small ghost" onClick={() => setShowFull(!showFull)}>{showFull ? "Hide" : "Show"}</button>
+              </div>
+              {showFull && <div className="grid">{full.map((p) => <Card key={p.id} p={p} share="" me={me} now={now} />)}</div>}
+            </>
+          )}
+        </div>
+      </section>
     </>
   );
 }
@@ -138,30 +162,35 @@ function Card({ p, share, me, now }: { p: Listing; share: string; me: Pt | null;
   const fresh = isFresh(p, now);
   const km = me && p.lat != null && p.lng != null ? distanceKm(me, { lat: p.lat, lng: p.lng }) : null;
   const rooms = p.vacancies.filter((v) => v.beds_free > 0);
+  const text = encodeURIComponent(`Hi, I saw ${p.name} on FindPG. Is a bed still free?`);
   return (
-    <Link href={`/pg/${p.id}`} className="card pg">
-      <div className="ph">
-        {p.photos[0] ? <img src={p.photos[0]} alt={`${p.name} photo`} loading="lazy" /> : <div className="noimg">No photo yet</div>}
-        <div className="over">
-          <span className="badge navy" style={{ background: "#fff" }}>{p.gender}</span>
-          {beds > 0 && <span className="badge ok" style={{ background: "#fff" }}>{beds} bed{beds === 1 ? "" : "s"} free</span>}
-        </div>
-      </div>
+    <article className="card pg">
+      <Link href={`/pg/${p.id}`} className="ph" tabIndex={-1} aria-hidden="true">
+        {p.photos[0] ? <img src={p.photos[0]} alt="" loading="lazy" /> : <span className="noimg">No photo yet</span>}
+        <span className={`tag g-${p.gender}`}>{p.gender}</span>
+        {km !== null && <span className="dist">{km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`}</span>}
+        {beds > 0 && <span className="freebeds"><span className="live-dot" />{beds} bed{beds === 1 ? "" : "s"} free</span>}
+      </Link>
       <div className="bd">
-        <h3>{p.name}</h3>
-        <p className="where">{[p.landmark, p.area].filter(Boolean).join(" · ")}{km !== null ? ` · ${km < 1 ? Math.round(km * 1000) + " m" : km.toFixed(1) + " km"} away` : ""}</p>
-        <div className="beds">
-          {rooms.length
-            ? rooms.map((v) => <span key={v.id} className="bed">{v.sharing} · {v.beds_free} free</span>)
-            : <span className="bed full">Full right now</span>}
-        </div>
+        <h3><Link href={`/pg/${p.id}`}>{p.name}</Link></h3>
+        <p className="where">{[p.area, p.landmark].filter(Boolean).join(" · ")}</p>
         <p className="price">{rent !== null ? <>{inr(rent)} <small>/ month onwards</small></> : <small>No beds free</small>}</p>
+        <div className="vac">
+          {rooms.length
+            ? rooms.map((v) => <span key={v.id}>{v.sharing} · {v.beds_free} free</span>)
+            : <span className="none">Full right now</span>}
+        </div>
         <p className={`updated${fresh ? " fresh" : ""}`}>
           <span className={`live-dot${fresh ? "" : " grey"}`} aria-hidden="true" />
           <TimeAgo iso={p.vacancy_updated_at} prefix="Vacancy updated " />
         </p>
         {stale && <p className="stale-note">Vacancy may be out of date. Call to check.</p>}
+        <div className="acts">
+          <Link href={`/pg/${p.id}`} className="btn primary small">View PG</Link>
+          <a className="btn wa small" href={`https://wa.me/91${p.whatsapp || p.phone}?text=${text}`} target="_blank" rel="noopener noreferrer"
+            onClick={() => track(p.id, "whatsapps")}>WhatsApp</a>
+        </div>
       </div>
-    </Link>
+    </article>
   );
 }

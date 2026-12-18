@@ -37,25 +37,10 @@ export default async function Home() {
   return (
     <>
       <AutoRefresh seconds={REFRESH_SECONDS} />
-      <section className="hero">
-        <div className="wrap">
-          <p className="row small" style={{ color: "#d9e2f5", fontWeight: 600 }}>
-            <span className="live-dot" aria-hidden="true" /> Live vacancies · {DEFAULT_AREA}, Bangalore
-          </p>
-          <h1 style={{ marginTop: 10 }}>Find a PG with a bed <em>free right now</em></h1>
-          <p className="lead">PG managers update their free beds here as rooms open up, so you only call PGs that have space.</p>
-          <div className="counters">
-            <div className="counter"><b>{totalBeds}</b><span>beds free now</span></div>
-            <div className="counter"><b>{withBeds}</b><span>PGs with space</span></div>
-            <div className="counter"><b>{today}</b><span>updated in the last 24 hours</span></div>
-          </div>
-        </div>
-        <div style={{ height: 26 }} />
-      </section>
-
       <Browse
         listings={listings}
         serverNow={now}
+        stats={{ totalBeds, withBeds, today, area: DEFAULT_AREA }}
         ticker={latest.length > 0 && (
           <div className="ticker card" aria-label="Latest vacancy updates">
             <div className="tickrow">
@@ -70,16 +55,22 @@ export default async function Home() {
         )}
       />
 
-      <section className="wrap" style={{ marginTop: 44 }}>
-        <div className="card pad row between" style={{ gap: 18 }}>
-          <div className="stack" style={{ maxWidth: 640 }}>
-            <h2>Run a PG in {DEFAULT_AREA}?</h2>
-            <p className="muted">
-              List it free for the first {FREE_MONTHS} months, then just ₹{MONTHLY_FEE} a month. Add photos, update your free
-              beds with one tap, and get calls and WhatsApp messages from people looking nearby.
+      <section className="band owners">
+        <div className="wrap">
+          <div>
+            <h2>Run a PG in {DEFAULT_AREA}? List it free</h2>
+            <p className="muted" style={{ marginTop: 10 }}>
+              Add photos, keep your free beds up to date with one tap, and get calls and WhatsApp messages from people looking nearby.
             </p>
+            <p className="big" style={{ marginTop: 14 }}>₹{MONTHLY_FEE}<small> / PG / month after {FREE_MONTHS} free months</small></p>
+            <Link href="/owner/signup" className="btn dark" style={{ marginTop: 14 }}>List your PG</Link>
           </div>
-          <Link href="/owner/signup" className="btn amber">List your PG</Link>
+          <div className="steps">
+            <div className="step"><i>1</i><h3>Sign up</h3><p className="note">With your phone number and a password.</p></div>
+            <div className="step"><i>2</i><h3>Add your PG</h3><p className="note">Photos, rooms, rent and beds free. It goes live straight away.</p></div>
+            <div className="step"><i>3</i><h3>Update beds</h3><p className="note">Tap + or − when a bed fills or frees up.</p></div>
+            <div className="step"><i>4</i><h3>Pay ₹{MONTHLY_FEE}</h3><p className="note">After {FREE_MONTHS} free months, scan the QR on your dashboard.</p></div>
+          </div>
         </div>
       </section>
     </>

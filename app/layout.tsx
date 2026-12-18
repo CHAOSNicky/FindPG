@@ -7,17 +7,23 @@ export const metadata: Metadata = {
   description: "Find a PG in Singayyanapalya, Bangalore with beds free right now. Live vacancy updates from PG managers, with photos, rent and sharing type.",
 };
 
-export const viewport: Viewport = { themeColor: "#0d2b5e", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#3b3af0", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
+        <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+      </head>
       <body>
         <header className="top">
           <div className="wrap">
             <Link href="/" className="brand" aria-label="FindPG home">
-              <img className="mark" src="/icon.png" alt="" width={38} height={38} />
-              <img className="word" src="/wordmark.png" alt="FindPG" width={100} height={26} />
+              <img className="mark" src="/icon.png" alt="" width={40} height={40} />
+              <span aria-hidden="true">Find<span>PG</span></span>
             </Link>
             <nav aria-label="Main">
               <Link href="/">Find a PG</Link>
@@ -27,8 +33,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </header>
         <main>{children}</main>
         <footer className="foot">
-          <div className="wrap row between">
-            <span>FindPG · Live PG vacancies in Singayyanapalya, Bangalore</span>
+          <div className="wrap row between" style={{ gap: 16 }}>
+            <Link href="/" className="brand" aria-label="FindPG home">
+              <img className="mark" src="/icon.png" alt="" width={34} height={34} />
+              <span aria-hidden="true">Find<span>PG</span></span>
+            </Link>
+            <span style={{ opacity: 0.9 }}>Live PG vacancies in Singayyanapalya, Bangalore</span>
             <Link href="/owner">List your PG</Link>
           </div>
         </footer>
