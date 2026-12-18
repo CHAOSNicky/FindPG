@@ -1,0 +1,115 @@
+<p align="center"><img src="public/logo.png" alt="FindPG" width="180"></p>
+
+# FindPG
+
+Live PG vacancies for Bangalore. The pilot covers **Singayyanapalya**.
+
+- **People looking for a PG** see which PGs have beds free right now, with photos, rent, sharing type and roommates, then call or WhatsApp the PG directly. Fresh updates come first; a PG that hasn't updated its beds for 7 days moves down the list with an "out of date" note.
+- **PG managers** sign up with their mobile number and a password, add their PG with up to 6 photos, and update free beds with one tap (+ / −, "Beds are the same", "Mark all full"). They see views, call taps and WhatsApp taps, and the UPI QR to pay.
+- **The admin** (you) sees every PG, its free access left, payments and leads. You can mark a PG paid, undo a payment, end free access early, add free time, hide or delete a PG, reset a manager's password and block a manager.
+
+Pricing built in: each new PG is live and free for 2 months, then ₹100 a month. A PG that isn't paid goes off the site by itself and comes back once you mark it paid.
+
+## How it's built
+
+| Part | What |
+|---|---|
+| Website | Next.js 16 (App Router, server actions), TypeScript, plain CSS |
+| Hosting | Vercel (free Hobby plan), Mumbai region (`vercel.json`) |
+| Database and photos | Supabase Postgres and Storage (free plan) |
+| Logins | Phone + password, bcrypt hashes, signed httpOnly cookies |
+
+### Security
+
+- Passwords are stored only as bcrypt hashes (cost 12). Nobody, including the admin, can read them.
+- Logins are rate limited: 5 wrong tries per phone number or admin login per 15 minutes, 30 per network. Sign-ups are limited to 10 an hour per network.
+- Sessions are signed cookies (`httpOnly`, `secure`, `sameSite=lax`). A password change, reset or block signs the manager out on every device.
+- The database is only reached from the server, with the Supabase secret key kept in a Vercel environment variable. Row Level Security is on for every table with no policies, so the public Supabase key can't read anything.
+- The admin password lives only in the `ADMIN_PASSWORD` environment variable, never in the code.
+- Uploaded files are checked to really be JPG, PNG or WebP images, and photos are shrunk in the browser before upload.
+- Managers can only change their own PGs; every action checks this on the server.
+
+---
+
+## Setup guide (about 20 minutes)
+
+You need: this GitHub repo, a Supabase account and a Vercel account. Both are free and you can sign in to each with GitHub.
+
+### Step 1. Create the Supabase project
+
+1. Go to [supabase.com](https://supabase.com), click **Start your project**, and sign in with GitHub.
+2. Click **New project**.
+   - **Name:** `findpg`
+   - **Database password:** click **Generate a password** and save it somewhere safe (you won't need it day to day).
+   - **Region:** **South Asia (Mumbai)**, so the site is fast in Bangalore.
+   - Plan: **Free**.
+3. Click **Create new project** and wait about 2 minutes until it's ready.
+
+### Step 2. Create the tables
+
+1. In this repo on GitHub, open [`supabase/schema.sql`](supabase/schema.sql), click **Raw**, and copy everything.
+2. In Supabase, open **SQL Editor** (left menu) → **New query**, paste, and click **Run**.
+3. You should see **Success. No rows returned**. (Running it again later is safe.)
+4. Optional check: **Table Editor** now lists `managers`, `pgs`, `vacancies`, `payments`, `enquiry_stats`, `login_attempts`, `settings`, and **Storage** has a bucket called `findpg`.
+
+### Step 3. Copy two values from Supabase
+
+1. Click **Connect** at the top of the project (or **Project Settings → Data API**) and copy the **Project URL**. It looks like `https://abcdxyz.supabase.co`.
+2. Open **Project Settings → API Keys** and copy the **secret** key (starts with `sb_secret_`). If you only see legacy keys, copy the **service_role** key instead.
+   Keep this key private: never paste it into the code or share it.
+
+### Step 4. Deploy on Vercel
+
+1. Go to [vercel.com](https://vercel.com) and sign up with GitHub (choose the free **Hobby** plan).
+2. Click **Add New… → Project**. Find **FindPG** and click **Import**. If it isn't listed, click **Adjust GitHub App Permissions** and allow the FindPG repo.
+3. Before clicking Deploy, open **Environment Variables** and add these four:
+
+   | Name | Value |
+   |---|---|
+   | `SUPABASE_URL` | The Project URL from step 3 |
+   | `SUPABASE_SERVICE_ROLE_KEY` | The secret key from step 3 |
+   | `SESSION_SECRET` | A long random string, at least 32 characters. On a Mac or Linux terminal: `openssl rand -base64 48`. Or generate a 48-character password in any password manager. |
+   | `ADMIN_PASSWORD` | Your admin password, at least 12 characters. Make it strong: anyone with it can manage every PG. |
+
+4. Click **Deploy** and wait for it to finish (1 to 2 minutes).
+5. Vercel shows your address, like `findpg-something.vercel.app`. To get a cleaner one, open the project → **Settings → Domains**, edit the `.vercel.app` domain, and try `findpg.vercel.app` (it works if nobody has taken it).
+
+### Step 5. First run
+
+1. Open `https://YOUR-ADDRESS.vercel.app/admin` and log in with your `ADMIN_PASSWORD`.
+2. Click **Payment QR** and upload your UPI QR image. Managers see it on their dashboard.
+3. Open `https://YOUR-ADDRESS.vercel.app/owner/signup` on your phone, make a test account, add a test PG with a photo, and tap + and − on its beds. Check it shows on the home page with "Vacancy updated just now".
+4. When you're happy, delete the test PG (Edit → Delete PG) and share the site link with PG owners.
+
+### Updating the site
+
+Every push to the `main` branch redeploys the site on Vercel by itself. Environment variable changes need a redeploy: Vercel → Deployments → ⋯ → **Redeploy**.
+
+### Good to know
+
+- **Supabase free projects pause after 7 days with no visits.** Normal site traffic keeps it awake. If it ever pauses, open the Supabase dashboard and click **Restore project**.
+- **A manager forgot their password:** in `/admin`, find them under Managers → **Reset password**. You get a temporary password to send them privately; they can change it from their dashboard.
+- **Adding a new area later:** add it to `AREAS` in `lib/constants.ts` with its map point, and push.
+- **Changing the 7-day "out of date" rule:** `STALE_DAYS` in `lib/constants.ts`.
+
+## Run it on your own computer
+
+```bash
+npm install
+cp .env.example .env.local   # then fill in the four values
+npm run dev                  # http://localhost:3000
+```
+
+## Project layout
+
+```
+app/                 pages and server actions
+  page.tsx           home: beds free right now, latest updates, search, near me
+  pg/[id]/           one PG: photos, rooms, call and WhatsApp
+  owner/             manager sign-up, login, dashboard, add/edit PG, photos
+  admin/             admin login, all PGs and managers, payment QR
+  api/track/         counts views, call taps and WhatsApp taps
+components/          UI pieces
+lib/                 database, sessions, passwords, rules and constants
+supabase/schema.sql  database tables, functions and the storage bucket
+```

@@ -1,0 +1,112 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { pgById, vacanciesFor, toListing, statusOf, isLive, isStale } from "@/lib/listings";
+import { currentManager, isAdmin } from "@/lib/session";
+import { inr, isUuid } from "@/lib/format";
+import { REFRESH_SECONDS, STALE_DAYS } from "@/lib/constants";
+import Gallery from "@/components/Gallery";
+import TimeAgo from "@/components/TimeAgo";
+import AutoRefresh from "@/components/AutoRefresh";
+import { ContactButtons, TrackView } from "@/components/Contact";
+
+export const dynamic = "force-dynamic";
+
+async function load(id: string) {
+  if (!isUuid(id)) return null;
+  const pg = await pgById(id);
+  if (!pg) return null;
+  const live = isLive(statusOf(pg));
+  if (!live) {
+    // Owners and the admin can still preview a hidden PG.
+    const me = await currentManager();
+    if (!(me && me.id === pg.manager_id) && !(await isAdmin())) return null;
+  }
+  const vac = await vacanciesFor([pg.id]);
+  return { listing: toListing(pg, vac.get(pg.id) ?? []), live };
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const data = await load((await params).id);
+  if (!data) return { title: "PG not found" };
+  const l = data.listing;
+  return { title: `${l.name}, ${l.area}`, description: `${l.gender} PG in ${l.area}. See free beds, rent and photos.` };
+}
+
+export default async function PgPage({ params }: { params: Promise<{ id: string }> }) {
+  const data = await load((await params).id);
+  if (!data) notFound();
+  const { listing: p, live } = data;
+  const beds = p.vacancies.reduce((a, v) => a + v.beds_free, 0);
+  const stale = isStale(p.vacancy_updated_at);
+  const fresh = Date.now() - new Date(p.vacancy_updated_at).getTime() < 86400000;
+  const mapUrl = p.lat != null && p.lng != null ? `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}` : null;
+
+  return (
+    <>
+      <AutoRefresh seconds={REFRESH_SECONDS} />
+      {live && <TrackView pg={p.id} />}
+      <div className="wrap" style={{ marginTop: 18 }}>
+        <p className="small"><Link href="/">← All PGs</Link></p>
+        {!live && <p className="msg warn" style={{ marginTop: 10 }}>Preview: this PG is not shown to the public right now.</p>}
+        <div className="layout2" style={{ marginTop: 14 }}>
+          <div className="stack">
+            <Gallery photos={p.photos} name={p.name} />
+            {p.about && <div className="card pad"><h2 style={{ fontSize: 18 }}>About</h2><p style={{ marginTop: 8, whiteSpace: "pre-line" }}>{p.about}</p></div>}
+            {p.amenities.length > 0 && (
+              <div className="card pad">
+                <h2 style={{ fontSize: 18 }}>Amenities</h2>
+                <div className="beds" style={{ marginTop: 10 }}>{p.amenities.map((a) => <span key={a} className="bed full">{a}</span>)}</div>
+              </div>
+            )}
+          </div>
+
+          <div className="stack">
+            <div className="card pad stack">
+              <div>
+                <span className="badge navy">{p.gender}</span>
+                <h1 style={{ fontSize: 26, marginTop: 8 }}>{p.name}</h1>
+                <p className="muted" style={{ marginTop: 4 }}>{[p.address, p.landmark, p.area].filter(Boolean).join(" · ")}</p>
+                {mapUrl && <p className="small" style={{ marginTop: 6 }}><a href={mapUrl} target="_blank" rel="noopener noreferrer">Open in Google Maps</a></p>}
+              </div>
+
+              <div className="row" style={{ gap: 8 }}>
+                <span className={`badge ${beds > 0 ? "ok" : ""}`}>{beds > 0 ? `${beds} bed${beds === 1 ? "" : "s"} free now` : "Full right now"}</span>
+                <span className={`updated${fresh ? " fresh" : ""}`}>
+                  <span className={`live-dot${fresh ? "" : " grey"}`} aria-hidden="true" />
+                  <TimeAgo iso={p.vacancy_updated_at} prefix="Vacancy updated " />
+                </span>
+              </div>
+              {stale && <p className="stale-note">Vacancy may be out of date: not updated for over {STALE_DAYS} days. Call to check.</p>}
+
+              <div className="scroll">
+                <table className="tbl">
+                  <thead><tr><th>Sharing</th><th>Rent / month</th><th>Beds free</th><th>Roommates</th></tr></thead>
+                  <tbody>
+                    {p.vacancies.map((v) => (
+                      <tr key={v.id}>
+                        <td>{v.sharing}</td>
+                        <td><b>{inr(v.rent)}</b></td>
+                        <td>{v.beds_free > 0 ? <b style={{ color: "var(--ok)" }}>{v.beds_free}</b> : <span className="muted">Full</span>}</td>
+                        <td>{v.roommates}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="facts">
+                <div><small>Food</small><b>{p.food}</b></div>
+                <div><small>Deposit</small><b>{p.deposit != null ? inr(p.deposit) : "Ask the PG"}</b></div>
+                <div><small>Area</small><b>{p.area}</b></div>
+              </div>
+
+              <ContactButtons pg={p.id} phone={p.phone} whatsapp={p.whatsapp} name={p.name} />
+              <p className="tiny muted">FindPG lists PGs but doesn't visit them. Check the room and agreement in person before you pay anything.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}

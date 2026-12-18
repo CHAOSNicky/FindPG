@@ -1,0 +1,28 @@
+export type Vacancy = {
+  id: string;
+  sharing: string;
+  rent: number;
+  beds_free: number;
+  roommates: string;
+  sort: number;
+};
+
+export type Listing = {
+  id: string;
+  name: string;
+  area: string;
+  gender: string;
+  address: string;
+  landmark: string;
+  phone: string;
+  whatsapp: string;
+  food: string;
+  deposit: number | null;
+  amenities: string[];
+  about: string;
+  lat: number | null;
+  lng: number | null;
+  photos: string[]; // public URLs
+  vacancy_updated_at: string;
+  vacancies: Vacancy[];
+};
