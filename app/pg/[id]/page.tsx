@@ -47,65 +47,70 @@ export default async function PgPage({ params }: { params: Promise<{ id: string 
       <AutoRefresh seconds={REFRESH_SECONDS} />
       {live && <TrackView pg={p.id} />}
       <div className="wrap" style={{ marginTop: 18 }}>
-        <p className="small"><Link href="/">← All PGs</Link></p>
+        <Link href="/" className="btn ghost small">← All PGs</Link>
         {!live && <p className="msg warn" style={{ marginTop: 10 }}>Preview: this PG is not shown to the public right now.</p>}
-        <div className="layout2" style={{ marginTop: 14 }}>
-          <div className="stack">
+        <div className="pgpage" style={{ marginTop: 14 }}>
+          <div className="g-gal">
             <Gallery photos={p.photos} name={p.name} />
-            {p.about && <div className="card pad"><h2 style={{ fontSize: 18 }}>About</h2><p style={{ marginTop: 8, whiteSpace: "pre-line" }}>{p.about}</p></div>}
-            {p.amenities.length > 0 && (
-              <div className="card pad">
-                <h2 style={{ fontSize: 18 }}>Amenities</h2>
-                <div className="beds" style={{ marginTop: 10 }}>{p.amenities.map((a) => <span key={a} className="bed full">{a}</span>)}</div>
-              </div>
-            )}
           </div>
 
-          <div className="stack">
-            <div className="card pad stack">
-              <div>
-                <span className="badge navy">{p.gender}</span>
-                <h1 style={{ fontSize: 26, marginTop: 8 }}>{p.name}</h1>
-                <p className="muted" style={{ marginTop: 4 }}>{[p.address, p.landmark, p.area].filter(Boolean).join(" · ")}</p>
-                {mapUrl && <p className="small" style={{ marginTop: 6 }}><a href={mapUrl} target="_blank" rel="noopener noreferrer">Open in Google Maps</a></p>}
-              </div>
-
-              <div className="row" style={{ gap: 8 }}>
-                <span className={`badge ${beds > 0 ? "ok" : ""}`}>{beds > 0 ? `${beds} bed${beds === 1 ? "" : "s"} free now` : "Full right now"}</span>
-                <span className={`updated${fresh ? " fresh" : ""}`}>
-                  <span className={`live-dot${fresh ? "" : " grey"}`} aria-hidden="true" />
-                  <TimeAgo iso={p.vacancy_updated_at} prefix="Vacancy updated " />
-                </span>
-              </div>
-              {stale && <p className="stale-note">Vacancy may be out of date: not updated for over {STALE_DAYS} days. Call to check.</p>}
-
-              <div className="scroll">
-                <table className="tbl">
-                  <thead><tr><th>Sharing</th><th>Rent / month</th><th>Beds free</th><th>Roommates</th></tr></thead>
-                  <tbody>
-                    {p.vacancies.map((v) => (
-                      <tr key={v.id}>
-                        <td>{v.sharing}</td>
-                        <td><b>{inr(v.rent)}</b></td>
-                        <td>{v.beds_free > 0 ? <b style={{ color: "var(--ok)" }}>{v.beds_free}</b> : <span className="muted">Full</span>}</td>
-                        <td>{v.roommates}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              <div className="facts">
-                <div><small>Food</small><b>{p.food}</b></div>
-                <div><small>Deposit</small><b>{p.deposit != null ? inr(p.deposit) : "Ask the PG"}</b></div>
-                <div><small>Area</small><b>{p.area}</b></div>
-              </div>
-
-              <ContactButtons pg={p.id} phone={p.phone} whatsapp={p.whatsapp} name={p.name} />
-              <p className="tiny muted">FindPG lists PGs but doesn't visit them. Check the room and agreement in person before you pay anything.</p>
+          <div className="g-info card pad stack">
+            <div>
+              <span className={`tag g-${p.gender}`} style={{ position: "static", display: "inline-block" }}>{p.gender}</span>
+              <h1 style={{ fontSize: "clamp(24px, 6vw, 30px)", marginTop: 8 }}>{p.name}</h1>
+              <p className="muted" style={{ marginTop: 4 }}>{[p.address, p.landmark, p.area].filter(Boolean).join(" · ")}</p>
+              {mapUrl && <p className="small" style={{ marginTop: 6 }}><a href={mapUrl} target="_blank" rel="noopener noreferrer">Open in Google Maps</a></p>}
             </div>
+
+            <div className="row" style={{ gap: 8 }}>
+              <span className={`badge ${beds > 0 ? "ok" : ""}`}>{beds > 0 ? `${beds} bed${beds === 1 ? "" : "s"} free now` : "Full right now"}</span>
+              <span className={`updated${fresh ? " fresh" : ""}`}>
+                <span className={`live-dot${fresh ? "" : " grey"}`} aria-hidden="true" />
+                <TimeAgo iso={p.vacancy_updated_at} prefix="Vacancy updated " />
+              </span>
+            </div>
+            {stale && <p className="stale-note">Vacancy may be out of date: not updated for over {STALE_DAYS} days. Call to check.</p>}
+
+            <table className="tbl stackable">
+              <thead><tr><th>Sharing</th><th>Rent / month</th><th>Beds free</th><th>Roommates</th></tr></thead>
+              <tbody>
+                {p.vacancies.map((v) => (
+                  <tr key={v.id}>
+                    <td data-l="Sharing"><b>{v.sharing}</b></td>
+                    <td data-l="Rent / month"><b>{inr(v.rent)}</b></td>
+                    <td data-l="Beds free">{v.beds_free > 0 ? <b style={{ color: "var(--ok)" }}>{v.beds_free} free</b> : <span className="muted">Full</span>}</td>
+                    <td data-l="Roommates">{v.roommates}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            <div className="facts">
+              <div><small>Food</small><b>{p.food}</b></div>
+              <div><small>Deposit</small><b>{p.deposit != null ? inr(p.deposit) : "Ask the PG"}</b></div>
+              <div><small>Area</small><b>{p.area}</b></div>
+            </div>
+
+            <div className="desk-contact"><ContactButtons pg={p.id} phone={p.phone} whatsapp={p.whatsapp} name={p.name} /></div>
+            <p className="tiny muted">FindPG lists PGs but doesn't visit them. Check the room and agreement in person before you pay anything.</p>
           </div>
+
+          {(p.about || p.amenities.length > 0) && (
+            <div className="g-more stack">
+              {p.about && <div className="card pad"><h2 style={{ fontSize: 18 }}>About</h2><p style={{ marginTop: 8, whiteSpace: "pre-line" }}>{p.about}</p></div>}
+              {p.amenities.length > 0 && (
+                <div className="card pad">
+                  <h2 style={{ fontSize: 18 }}>Amenities</h2>
+                  <div className="beds" style={{ marginTop: 10 }}>{p.amenities.map((a) => <span key={a} className="bed">{a}</span>)}</div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
+        <div className="bar-space" aria-hidden="true" />
+      </div>
+      <div className="mobile-contact">
+        <ContactButtons pg={p.id} phone={p.phone} whatsapp={p.whatsapp} name={p.name} />
       </div>
     </>
   );

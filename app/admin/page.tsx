@@ -79,7 +79,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       </div>
 
       <div className="card scroll">
-        <table className="tbl admin-table">
+        <table className="tbl admin-table stackable">
           <thead>
             <tr><th>PG</th><th>Status</th><th>Free access</th><th>Paid</th><th>Vacancy</th><th>Leads (month / all)</th><th>Actions</th></tr>
           </thead>
@@ -92,13 +92,13 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
               const freeLeft = daysLeft(p.free_until);
               return (
                 <tr key={p.id}>
-                  <td>
+                  <td data-l="PG">
                     <Link href={`/pg/${p.id}`}><b>{p.name}</b></Link>
                     <div className="tiny muted">{m ? `${m.name} · ${prettyPhone(m.phone)}` : "-"}</div>
                     <div className="tiny muted">PG phone {prettyPhone(p.phone)} · added {shortDate(p.created_at)}</div>
                   </td>
-                  <td>{STATUS_LABEL[s]}</td>
-                  <td>
+                  <td data-l="Status">{STATUS_LABEL[s]}</td>
+                  <td data-l="Free access">
                     {freeLeft > 0 ? <b>{freeLeft} days left</b> : <span className="muted">Ended</span>}
                     <div className="tiny muted">until {shortDate(p.free_until)}</div>
                     <div className="actions" style={{ marginTop: 6 }}>
@@ -118,7 +118,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
                       )}
                     </div>
                   </td>
-                  <td>
+                  <td data-l="Paid">
                     {p.paid_until ? <>until {shortDate(p.paid_until)}</> : <span className="muted">Never paid</span>}
                     <div className="actions" style={{ marginTop: 6 }}>
                       <form action={markPaid}>
@@ -136,16 +136,16 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
                       )}
                     </div>
                   </td>
-                  <td>
+                  <td data-l="Vacancy">
                     <b>{free}</b> free
                     <div className="tiny muted"><TimeAgo iso={p.vacancy_updated_at} prefix="updated " /></div>
                     {isStale(p.vacancy_updated_at) && <span className="badge warn">Out of date</span>}
                   </td>
-                  <td>
+                  <td data-l="Leads">
                     {sm.views} views · {sm.calls} calls · {sm.whatsapps} WA
                     <div className="tiny muted">all: {sa.views} · {sa.calls} · {sa.whatsapps}</div>
                   </td>
-                  <td>
+                  <td data-l="Actions">
                     <div className="actions">
                       <form action={setHidden}>
                         <input type="hidden" name="id" value={p.id} />
@@ -168,17 +168,17 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
 
       <h2 style={{ fontSize: 20, marginTop: 26 }}>Managers</h2>
       <div className="card scroll">
-        <table className="tbl admin-table">
+        <table className="tbl admin-table stackable">
           <thead><tr><th>Name</th><th>Phone</th><th>PGs</th><th>Joined</th><th>Password</th><th>Account</th></tr></thead>
           <tbody>
             {managers.map((m) => (
               <tr key={m.id}>
-                <td><b>{m.name}</b> {m.disabled && <span className="badge bad">Blocked</span>}</td>
-                <td>{prettyPhone(m.phone)}</td>
-                <td>{allPgs.filter((p) => p.manager_id === m.id).length}</td>
-                <td>{shortDate(m.created_at)}</td>
-                <td><ResetPassword managerId={m.id} name={m.name} /></td>
-                <td>
+                <td data-l="Name"><b>{m.name}</b> {m.disabled && <span className="badge bad">Blocked</span>}</td>
+                <td data-l="Phone">{prettyPhone(m.phone)}</td>
+                <td data-l="PGs">{allPgs.filter((p) => p.manager_id === m.id).length}</td>
+                <td data-l="Joined">{shortDate(m.created_at)}</td>
+                <td data-l="Password"><ResetPassword managerId={m.id} name={m.name} /></td>
+                <td data-l="Account">
                   <form action={setManagerBlocked}>
                     <input type="hidden" name="manager" value={m.id} />
                     <input type="hidden" name="blocked" value={m.disabled ? "0" : "1"} />

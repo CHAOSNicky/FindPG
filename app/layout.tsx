@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description: "Find a PG in Singayyanapalya, Bangalore with beds free right now. Live vacancy updates from PG managers, with photos, rent and sharing type.",
 };
 
-export const viewport: Viewport = { themeColor: "#3b3af0", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#3b3af0", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -26,7 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <span aria-hidden="true">Find<span>PG</span></span>
             </Link>
             <nav aria-label="Main">
-              <Link href="/">Find a PG</Link>
+              <Link href="/" className="hide-sm">Find a PG</Link>
               <Link href="/owner" className="cta">PG owners</Link>
             </nav>
           </div>

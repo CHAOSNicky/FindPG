@@ -57,7 +57,7 @@ export default async function Dashboard() {
         </p>
       )}
 
-      <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(330px, 1fr))" }}>
+      <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 330px), 1fr))" }}>
         {pgs.map((pg) => {
           const rooms = vac.get(pg.id) ?? [];
           const free = rooms.reduce((a, v) => a + v.beds_free, 0);
@@ -136,23 +136,23 @@ export default async function Dashboard() {
       {pgs.length > 0 && (
         <div className="card pad" style={{ marginTop: 22 }}>
           <div className="row" style={{ alignItems: "flex-start", gap: 22 }}>
-            <div className="stack grow" style={{ minWidth: 260 }}>
+            <div className="stack grow" style={{ minWidth: "min(100%, 260px)" }}>
               <h2 style={{ fontSize: 19 }}>Payment</h2>
               {anyDue && <p className="msg err">A PG of yours is hidden because its payment is due. Pay to bring it back.</p>}
               <p>
                 Each PG is free for its first 2 months, then <b>₹{MONTHLY_FEE} a month</b>. Scan the QR with any UPI app and
                 put your PG name in the payment note. We check payments by hand and mark your PG paid, usually within a day.
               </p>
-              <table className="tbl">
+              <table className="tbl stackable">
                 <thead><tr><th>PG</th><th>Free until</th><th>Paid until</th></tr></thead>
                 <tbody>
                   {pgs.map((p) => (
-                    <tr key={p.id}><td>{p.name}</td><td>{shortDate(p.free_until)}</td><td>{shortDate(p.paid_until)}</td></tr>
+                    <tr key={p.id}><td data-l="PG"><b>{p.name}</b></td><td data-l="Free until">{shortDate(p.free_until)}</td><td data-l="Paid until">{shortDate(p.paid_until)}</td></tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            {qr ? <img className="qr" src={qr} alt="FindPG UPI payment QR code" /> : <p className="muted small">The payment QR will show here soon.</p>}
+            {qr ? <img className="qr" style={{ marginInline: "auto" }} src={qr} alt="FindPG UPI payment QR code" /> : <p className="muted small">The payment QR will show here soon.</p>}
           </div>
         </div>
       )}
