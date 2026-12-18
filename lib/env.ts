@@ -12,10 +12,15 @@ function need(name: string): string {
 
 /** Accept the Project URL however it was pasted: with or without https://, a trailing slash or /rest/v1. */
 function cleanUrl(raw: string): string {
-  let u = raw.replace(/^["']|["']$/g, "").trim();
+  let u = raw.replace(/\s+/g, "").replace(/^["'`]+|["'`]+$/g, "");
+  // Common paste mistakes: the dashboard link or the database connection string. Both name the project ref.
+  const ref =
+    u.match(/supabase\.com\/dashboard\/project\/([a-z0-9]{10,})/i)?.[1] ??
+    u.match(/^postgres(?:ql)?:\/\/postgres\.([a-z0-9]{10,})[:@]/i)?.[1] ??
+    u.match(/^postgres(?:ql)?:\/\/[^@]*@db\.([a-z0-9]{10,})\.supabase\.co/i)?.[1];
+  if (ref) return `https://${ref.toLowerCase()}.supabase.co`;
   if (!/^https?:\/\//i.test(u)) u = `https://${u}`;
-  u = u.replace(/\/+$/, "").replace(/\/(rest|auth|storage)\/v1$/i, "").replace(/\/+$/, "");
-  return u;
+  return u.replace(/\/+$/, "").replace(/\/(rest|auth|storage)\/v1$/i, "").replace(/\/+$/, "");
 }
 
 export const env = {
