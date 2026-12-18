@@ -10,9 +10,17 @@ function need(name: string): string {
   return v.trim();
 }
 
+/** Accept the Project URL however it was pasted: with or without https://, a trailing slash or /rest/v1. */
+function cleanUrl(raw: string): string {
+  let u = raw.replace(/^["']|["']$/g, "").trim();
+  if (!/^https?:\/\//i.test(u)) u = `https://${u}`;
+  u = u.replace(/\/+$/, "").replace(/\/(rest|auth|storage)\/v1$/i, "").replace(/\/+$/, "");
+  return u;
+}
+
 export const env = {
-  supabaseUrl: () => need("SUPABASE_URL").replace(/\/+$/, ""),
-  serviceKey: () => need("SUPABASE_SERVICE_ROLE_KEY"),
+  supabaseUrl: () => cleanUrl(need("SUPABASE_URL")),
+  serviceKey: () => need("SUPABASE_SERVICE_ROLE_KEY").replace(/^["']|["']$/g, "").trim(),
   sessionSecret: () => {
     const s = need("SESSION_SECRET");
     if (s.length < 32) throw new Error("SESSION_SECRET must be at least 32 characters long.");

@@ -87,16 +87,16 @@ export async function vacanciesFor(pgIds: string[]): Promise<Map<string, Vacancy
 
 /** All PGs the public can see right now. */
 export async function liveListings(): Promise<Listing[]> {
-  const now = new Date().toISOString();
+  const now = Date.now();
   const { data, error } = await db()
     .from("pgs")
     .select(PG_COLUMNS)
     .eq("hidden", false)
-    .or(`free_until.gt."${now}",paid_until.gt."${now}"`)
     .order("vacancy_updated_at", { ascending: false })
-    .limit(500);
+    .limit(1000);
   if (error) throw error;
-  const rows = (data ?? []) as PgRow[];
+  // Free or paid check done here rather than in the query, so it doesn't depend on filter syntax.
+  const rows = ((data ?? []) as PgRow[]).filter((r) => isLive(statusOf(r, now)));
   const vac = await vacanciesFor(rows.map((r) => r.id));
   return rows.map((r) => toListing(r, vac.get(r.id) ?? []));
 }

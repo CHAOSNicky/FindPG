@@ -4,11 +4,27 @@ import { DEFAULT_AREA, REFRESH_SECONDS, MONTHLY_FEE, FREE_MONTHS } from "@/lib/c
 import Browse from "@/components/Browse";
 import AutoRefresh from "@/components/AutoRefresh";
 import TimeAgo from "@/components/TimeAgo";
+import { setupHint } from "@/lib/health";
+import type { Listing } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const listings = await liveListings();
+  let listings: Listing[];
+  try {
+    listings = await liveListings();
+  } catch (err) {
+    console.error("FindPG home: could not load listings", err);
+    return (
+      <section className="wrap" style={{ marginTop: 40 }}>
+        <div className="card pad stack">
+          <h1>FindPG is almost ready</h1>
+          <p className="muted">The site is running but can't load PGs yet.</p>
+          <p><b>Setup check:</b> {setupHint(err)}</p>
+        </div>
+      </section>
+    );
+  }
   const now = Date.now();
   const beds = (p: (typeof listings)[number]) => p.vacancies.reduce((a, v) => a + v.beds_free, 0);
   const totalBeds = listings.reduce((a, p) => a + beds(p), 0);
