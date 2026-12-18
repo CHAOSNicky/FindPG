@@ -1,6 +1,6 @@
 import "server-only";
 import { db, publicUrl } from "./db";
-import { STALE_DAYS } from "./constants";
+import { STALE_DAYS, areaName } from "./constants";
 import type { Listing, Vacancy } from "./types";
 
 export const PG_COLUMNS =
@@ -51,7 +51,7 @@ export function toListing(pg: PgRow, vacancies: Vacancy[]): Listing {
   return {
     id: pg.id,
     name: pg.name,
-    area: pg.area,
+    area: areaName(pg.area),
     gender: pg.gender,
     address: pg.address,
     landmark: pg.landmark,

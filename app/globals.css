@@ -306,6 +306,7 @@ table.tbl th { font-size: 13px; color: var(--muted); font-weight: 600; }
   .pg:hover { transform: none; }
 
   .owners .big small { display: block; margin-top: 6px; font-size: 15px; }
+  .owners .big small.pre { display: inline; margin: 0; }
   .steps { gap: 8px; }
   .step { padding: 12px; }
   .step h3 { font-size: 16px; }

@@ -1,9 +1,15 @@
-// Areas shown on the site. The pilot launches in Singayyanapalya only.
+// Areas shown on the site. The pilot launches in Mahadevapura only.
 // To open a new area later, add it here with its centre point.
 export const AREAS: { name: string; lat: number; lng: number }[] = [
-  { name: "Singayyanapalya", lat: 12.9963, lng: 77.6926 },
+  { name: "Mahadevapura", lat: 12.9915, lng: 77.6984 },
 ];
 export const DEFAULT_AREA = AREAS[0].name;
+
+// PGs saved before an area was renamed (Singayyanapalya became Mahadevapura)
+// show under the current area until the manager saves them again.
+export function areaName(area: string | null | undefined): string {
+  return area && AREAS.some((a) => a.name === area) ? area : DEFAULT_AREA;
+}
 
 export const GENDERS = ["Boys", "Girls", "Co-living"] as const;
 export const SHARING = ["Single", "Double", "Triple", "Four"] as const;

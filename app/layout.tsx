@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "FindPG: PGs with beds free right now", template: "%s · FindPG" },
-  description: "Find a PG in Singayyanapalya, Bangalore with beds free right now. Live vacancy updates from PG managers, with photos, rent and sharing type.",
+  description: "Find a PG in Mahadevapura, Bangalore with beds free right now. Live vacancy updates from PG managers, with photos, rent and sharing type.",
 };
 
 export const viewport: Viewport = { themeColor: "#3b3af0", width: "device-width", initialScale: 1, viewportFit: "cover" };
@@ -38,7 +38,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <img className="mark" src="/icon.png" alt="" width={34} height={34} />
               <span aria-hidden="true">Find<span>PG</span></span>
             </Link>
-            <span style={{ opacity: 0.9 }}>Live PG vacancies in Singayyanapalya, Bangalore</span>
+            <span style={{ opacity: 0.9 }}>Live PG vacancies in Mahadevapura, Bangalore</span>
             <Link href="/owner">List your PG</Link>
           </div>
         </footer>

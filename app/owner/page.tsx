@@ -140,7 +140,7 @@ export default async function Dashboard() {
               <h2 style={{ fontSize: 19 }}>Payment</h2>
               {anyDue && <p className="msg err">A PG of yours is hidden because its payment is due. Pay to bring it back.</p>}
               <p>
-                Each PG is free for its first 2 months, then <b>₹{MONTHLY_FEE} a month</b>. Scan the QR with any UPI app and
+                Each PG is free for its first 2 months, then just <b>₹{MONTHLY_FEE} a month</b>. Scan the QR with any UPI app and
                 put your PG name in the payment note. We check payments by hand and mark your PG paid, usually within a day.
               </p>
               <table className="tbl stackable">

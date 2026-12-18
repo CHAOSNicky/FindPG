@@ -62,14 +62,14 @@ export default async function Home() {
             <p className="muted" style={{ marginTop: 10 }}>
               Add photos, keep your free beds up to date with one tap, and get calls and WhatsApp messages from people looking nearby.
             </p>
-            <p className="big" style={{ marginTop: 14 }}>₹{MONTHLY_FEE}<small> / PG / month after {FREE_MONTHS} free months</small></p>
+            <p className="big" style={{ marginTop: 14 }}><small className="pre">just </small>₹{MONTHLY_FEE}<small> / PG / month after {FREE_MONTHS} free months</small></p>
             <Link href="/owner/signup" className="btn dark" style={{ marginTop: 14 }}>List your PG</Link>
           </div>
           <div className="steps">
             <div className="step"><i>1</i><h3>Sign up</h3><p className="note">With your phone number and a password.</p></div>
             <div className="step"><i>2</i><h3>Add your PG</h3><p className="note">Photos, rooms, rent and beds free. It goes live straight away.</p></div>
             <div className="step"><i>3</i><h3>Update beds</h3><p className="note">Tap + or − when a bed fills or frees up.</p></div>
-            <div className="step"><i>4</i><h3>Pay ₹{MONTHLY_FEE}</h3><p className="note">After {FREE_MONTHS} free months, scan the QR on your dashboard.</p></div>
+            <div className="step"><i>4</i><h3>Pay just ₹{MONTHLY_FEE}</h3><p className="note">After {FREE_MONTHS} free months, scan the QR on your dashboard.</p></div>
           </div>
         </div>
       </section>

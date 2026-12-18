@@ -24,7 +24,7 @@ create table if not exists public.pgs (
   id                  uuid primary key default gen_random_uuid(),
   manager_id          uuid not null references public.managers(id) on delete cascade,
   name                text not null check (char_length(name) between 2 and 80),
-  area                text not null default 'Singayyanapalya',
+  area                text not null default 'Mahadevapura',
   gender              text not null check (gender in ('Boys','Girls','Co-living')),
   address             text not null default '' check (char_length(address) <= 200),
   landmark            text not null default '' check (char_length(landmark) <= 120),

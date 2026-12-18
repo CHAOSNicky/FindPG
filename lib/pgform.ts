@@ -1,7 +1,7 @@
 import type { PgRow } from "./listings";
 import type { Vacancy } from "./types";
 import type { PgFormValues } from "@/components/PgForm";
-import { DEFAULT_AREA } from "./constants";
+import { DEFAULT_AREA, areaName } from "./constants";
 
 export function blankForm(phone: string): PgFormValues {
   return {
@@ -13,7 +13,7 @@ export function blankForm(phone: string): PgFormValues {
 
 export function formFrom(pg: PgRow, vac: Vacancy[]): PgFormValues {
   return {
-    id: pg.id, name: pg.name, area: pg.area, gender: pg.gender, address: pg.address, landmark: pg.landmark,
+    id: pg.id, name: pg.name, area: areaName(pg.area), gender: pg.gender, address: pg.address, landmark: pg.landmark,
     phone: pg.phone, whatsapp: pg.whatsapp === pg.phone ? "" : pg.whatsapp, food: pg.food,
     deposit: pg.deposit == null ? "" : String(pg.deposit), amenities: pg.amenities ?? [], about: pg.about,
     lat: pg.lat == null ? "" : String(pg.lat), lng: pg.lng == null ? "" : String(pg.lng),

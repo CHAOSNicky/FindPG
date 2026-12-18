@@ -2,13 +2,13 @@
 
 # FindPG
 
-Live PG vacancies for Bangalore. The pilot covers **Singayyanapalya**.
+Live PG vacancies for Bangalore. The pilot covers **Mahadevapura**.
 
 - **People looking for a PG** see which PGs have beds free right now, with photos, rent, sharing type and roommates, then call or WhatsApp the PG directly. Fresh updates come first; a PG that hasn't updated its beds for 7 days moves down the list with an "out of date" note.
 - **PG managers** sign up with their mobile number and a password, add their PG with up to 6 photos, and update free beds with one tap (+ / −, "Beds are the same", "Mark all full"). They see views, call taps and WhatsApp taps, and the UPI QR to pay.
 - **The admin** (you) sees every PG, its free access left, payments and leads. You can mark a PG paid, undo a payment, end free access early, add free time, hide or delete a PG, reset a manager's password and block a manager.
 
-Pricing built in: each new PG is live and free for 2 months, then ₹100 a month. A PG that isn't paid goes off the site by itself and comes back once you mark it paid.
+Pricing built in: each new PG is live and free for 2 months, then just ₹100 a month. A PG that isn't paid goes off the site by itself and comes back once you mark it paid.
 
 ## How it's built
 
