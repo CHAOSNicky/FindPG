@@ -133,6 +133,20 @@ export async function setManagerBlocked(f: FormData) {
   refresh();
 }
 
+/** Removes a manager's account for good, with all their PGs, photos, enquiry counts and payment records. */
+export async function adminDeleteManager(f: FormData) {
+  await requireAdmin();
+  const id = f.get("manager");
+  if (!isUuid(id)) return;
+  const { data: pgs } = await db().from("pgs").select("photos").eq("manager_id", id);
+  const photos = ((pgs ?? []) as { photos: string[] | null }[]).flatMap((p) => p.photos ?? []);
+  if (photos.length) await db().storage.from(BUCKET).remove(photos);
+  // PGs, rooms, enquiry counts and payments go with the account (on delete cascade).
+  // Their login cookie stops working because the account no longer exists.
+  await db().from("managers").delete().eq("id", id);
+  refresh();
+}
+
 export async function uploadQr(_: FormState, f: FormData): Promise<FormState> {
   await requireAdmin();
   const img = await readImage(f.get("qr"));

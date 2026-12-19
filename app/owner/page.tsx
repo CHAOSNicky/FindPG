@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { PG_COLUMNS, type PgRow, vacanciesFor, statusOf, isStale, statsFor, sumStats, paymentQrUrl } from "@/lib/listings";
 import { daysLeft, inr, istMonth, prettyPhone, shortDate } from "@/lib/format";
 import { MONTHLY_FEE, STALE_DAYS } from "@/lib/constants";
-import { changeBeds, confirmBeds, markFull, logout } from "./actions";
+import { changeBeds, confirmBeds, markFull, logout, deletePg } from "./actions";
 import { ChangePasswordForm } from "@/components/OwnerForms";
 import TimeAgo from "@/components/TimeAgo";
 import Submit from "@/components/Submit";
@@ -127,6 +127,10 @@ export default async function Dashboard() {
               <div className="row">
                 <Link href={`/owner/pg/${pg.id}`} className="btn small">Edit details & photos ({pg.photos.length})</Link>
                 <Link href={`/pg/${pg.id}`} className="btn small">View on site</Link>
+                <form action={deletePg}>
+                  <input type="hidden" name="id" value={pg.id} />
+                  <ConfirmButton message={`Remove ${pg.name} from FindPG?\n\nThe listing, its photos and its enquiry counts are deleted for good. This can't be undone.`}>Remove PG</ConfirmButton>
+                </form>
               </div>
             </div>
           );

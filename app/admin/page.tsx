@@ -5,7 +5,7 @@ import { PG_COLUMNS, type PgRow, vacanciesFor, statusOf, isStale, statsFor, sumS
 import { daysLeft, istMonth, prettyPhone, shortDate } from "@/lib/format";
 import { MONTHLY_FEE } from "@/lib/constants";
 import {
-  adminLogout, markPaid, undoPayment, endFree, addFree, setHidden, adminDeletePg, setManagerBlocked,
+  adminLogout, markPaid, undoPayment, endFree, addFree, setHidden, adminDeletePg, setManagerBlocked, adminDeleteManager,
 } from "./actions";
 import { ResetPassword } from "@/components/AdminForms";
 import TimeAgo from "@/components/TimeAgo";
@@ -185,6 +185,13 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
                     <ConfirmButton className="btn small" message={m.disabled ? `Unblock ${m.name}? Their PGs come back on the site.` : `Block ${m.name}? They are logged out and their PGs are hidden.`}>
                       {m.disabled ? "Unblock" : "Block"}
                     </ConfirmButton>
+                  </form>
+                  <form action={adminDeleteManager} style={{ marginTop: 6 }}>
+                    <input type="hidden" name="manager" value={m.id} />
+                    <ConfirmButton message={(() => {
+                      const n = allPgs.filter((p) => p.manager_id === m.id).length;
+                      return `Remove ${m.name}'s account for good?\n\n${n ? `Their ${n} PG${n === 1 ? "" : "s"} come off FindPG and are deleted, with photos, enquiry counts and payment records.` : "They have no PGs."} They can't log in again, but can sign up fresh with the same number. This can't be undone.`;
+                    })()}>Remove account</ConfirmButton>
                   </form>
                 </td>
               </tr>

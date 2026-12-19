@@ -5,10 +5,8 @@ import { pgById, vacanciesFor } from "@/lib/listings";
 import { publicUrl } from "@/lib/db";
 import { isUuid } from "@/lib/format";
 import { formFrom } from "@/lib/pgform";
-import { deletePg } from "../../actions";
 import PgForm from "@/components/PgForm";
 import PhotoManager from "@/components/PhotoManager";
-import ConfirmButton from "@/components/ConfirmButton";
 
 export const metadata = { title: "Edit your PG" };
 export const dynamic = "force-dynamic";
@@ -36,13 +34,6 @@ export default async function Page({ params, searchParams }: {
         <PhotoManager pgId={pg.id} photos={pg.photos.map((p) => ({ path: p, url: publicUrl(p) }))} />
       </div>
       <PgForm initial={formFrom(pg, vac)} />
-      <div className="card pad row between">
-        <div><b>Remove this PG</b><p className="small muted">Deletes the listing, its photos and its enquiry counts.</p></div>
-        <form action={deletePg}>
-          <input type="hidden" name="id" value={pg.id} />
-          <ConfirmButton message={`Delete ${pg.name} from FindPG? This can't be undone.`}>Delete PG</ConfirmButton>
-        </form>
-      </div>
     </div>
   );
 }
