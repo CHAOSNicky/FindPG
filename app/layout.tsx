@@ -41,7 +41,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <span aria-hidden="true">Find<span>PG</span></span>
             </Link>
             <span style={{ opacity: 0.9 }}>Live PG vacancies in Mahadevapura, Bangalore</span>
-            <Link href="/owner">List your PG</Link>
+            <span className="row" style={{ gap: 16 }}>
+              <Link href="/owner">List your PG</Link>
+              <Link href="/privacy">Privacy policy</Link>
+            </span>
           </div>
         </footer>
       </body>
