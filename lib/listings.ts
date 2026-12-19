@@ -1,6 +1,7 @@
 import "server-only";
 import { db, publicUrl } from "./db";
 import { STALE_DAYS, areaName } from "./constants";
+import { mainAreaOf, areaLabel } from "./areas";
 import type { Listing, Vacancy } from "./types";
 import { ratingsFor } from "./reviews";
 
@@ -50,10 +51,13 @@ export function isStale(vacancyUpdatedAt: string, now = Date.now()) {
 }
 
 export function toListing(pg: PgRow, vacancies: Vacancy[]): Listing {
+  const area = areaName(pg.area);
   return {
     id: pg.id,
     name: pg.name,
-    area: areaName(pg.area),
+    area,
+    mainArea: mainAreaOf(area),
+    areaLabel: areaLabel(area),
     gender: pg.gender,
     address: pg.address,
     landmark: pg.landmark,

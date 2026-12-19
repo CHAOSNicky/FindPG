@@ -10,10 +10,11 @@ import {
 } from "@/lib/auth";
 import { startManagerSession, endManagerSession, requireManager, type Manager } from "@/lib/session";
 import { normalizePhone, isUuid } from "@/lib/format";
-import { AREAS, AMENITIES, FOOD, GENDERS, MAX_PHOTOS, ROOMMATES, SHARING } from "@/lib/constants";
+import { AMENITIES, FOOD, GENDERS, MAX_PHOTOS, ROOMMATES, SHARING } from "@/lib/constants";
 import { readImage } from "@/lib/images";
 import { pgById } from "@/lib/listings";
 import type { FormState } from "@/lib/state";
+import { isValidArea } from "@/lib/areas";
 import { CONTACT_EMAIL } from "@/lib/site";
 
 // A real bcrypt hash of a random throwaway string, used to keep timing equal for unknown numbers.
@@ -155,7 +156,7 @@ export async function savePg(_: FormState, f: FormData): Promise<FormState> {
   const lng = lngRaw === "" ? null : Number(lngRaw);
 
   if (name.length < 2) return { error: "Enter the PG name." };
-  if (!AREAS.some((a) => a.name === area)) return { error: "Pick the area." };
+  if (!isValidArea(area)) return { error: "Pick the area and the place." };
   if (!(GENDERS as readonly string[]).includes(gender)) return { error: "Pick who the PG is for." };
   if (!phone) return { error: "Enter a 10-digit contact number for the PG." };
   if (!(FOOD as readonly string[]).includes(food)) return { error: "Pick the food option." };

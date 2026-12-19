@@ -47,6 +47,11 @@ export function istMonth(d = new Date()): string {
   return `${ist.getUTCFullYear()}-${String(ist.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
+/** India date as YYYY-MM-DD. */
+export function istDay(d = new Date()): string {
+  return new Date(d.getTime() + 5.5 * 3600000).toISOString().slice(0, 10);
+}
+
 export function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
   const R = 6371, rad = Math.PI / 180;
   const dLat = (b.lat - a.lat) * rad, dLng = (b.lng - a.lng) * rad;

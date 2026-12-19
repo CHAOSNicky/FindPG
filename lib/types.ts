@@ -11,6 +11,8 @@ export type Listing = {
   id: string;
   name: string;
   area: string;
+  mainArea: string;
+  areaLabel: string;
   gender: string;
   address: string;
   landmark: string;

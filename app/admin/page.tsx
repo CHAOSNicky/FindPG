@@ -10,6 +10,7 @@ import { ResetPassword } from "@/components/AdminForms";
 import TimeAgo from "@/components/TimeAgo";
 import Stars from "@/components/Stars";
 import { recentReviews } from "@/lib/reviews";
+import { visitStats } from "@/lib/visits";
 import Submit from "@/components/Submit";
 import ConfirmButton from "@/components/ConfirmButton";
 
@@ -34,7 +35,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   const managers = (mData ?? []) as ManagerRow[];
   const mById = new Map(managers.map((m) => [m.id, m]));
   const ids = allPgs.map((p) => p.id);
-  const [vac, stats, reviews] = await Promise.all([vacanciesFor(ids), statsFor(ids), recentReviews()]);
+  const [vac, stats, reviews, visits] = await Promise.all([vacanciesFor(ids), statsFor(ids), recentReviews(), visitStats()]);
   const month = istMonth();
 
   const counts = { live: 0, hidden: 0 };
@@ -59,12 +60,28 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       </div>
 
       <div className="kpis">
+        <div className="card kpi"><b>{visits.today}</b><span>Visitors today</span></div>
+        <div className="card kpi"><b>{visits.month}</b><span>Visitors this month</span></div>
         <div className="card kpi"><b>{counts.live}</b><span>PGs live</span></div>
         <div className="card kpi"><b>{counts.hidden}</b><span>Hidden by you</span></div>
         <div className="card kpi"><b>{staleCount}</b><span>Vacancy out of date</span></div>
         <div className="card kpi"><b>{leadsMonth}</b><span>Calls + WhatsApp taps this month</span></div>
         <div className="card kpi"><b>{managers.length}</b><span>Manager accounts</span></div>
       </div>
+
+      {!visits.ready && <p className="msg warn">Visitor counts start once you run supabase/visitors.sql in Supabase &gt; SQL Editor.</p>}
+      {visits.ready && (
+        <details className="card pad">
+          <summary style={{ cursor: "pointer", fontWeight: 700 }}>Visitors in the last 14 days</summary>
+          <table className="tbl" style={{ marginTop: 10 }}>
+            <thead><tr><th>Day</th><th>Visitors</th></tr></thead>
+            <tbody>
+              {visits.days.map((d) => <tr key={d.day}><td>{shortDate(d.day)}</td><td><b>{d.count}</b></td></tr>)}
+            </tbody>
+          </table>
+          <p className="tiny muted" style={{ marginTop: 8 }}>Each browser counts once a day and once a month. Search engine bots and your admin visits aren&apos;t counted.</p>
+        </details>
+      )}
 
       <div className="filters" role="group" aria-label="Show">
         {[["all", "All PGs"], ["hidden", "Hidden"], ["stale", "Vacancy out of date"]].map(([k, label]) => (

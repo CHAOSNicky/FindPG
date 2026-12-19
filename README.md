@@ -100,6 +100,12 @@ Every push to the `main` branch redeploys the site on Vercel by itself. Environm
 - **Adding a new area later:** add it to `AREAS` in `lib/constants.ts` with its map point, and push.
 - **Changing the 7-day "out of date" rule:** `STALE_DAYS` in `lib/constants.ts`.
 
+## Areas and visitor counts
+
+**Areas:** `lib/areas.ts` holds the main areas of East Bangalore (Mahadevapura, KR Puram, Whitefield and so on) and the smaller places inside each. PG owners pick a main area and a place, and visitors can filter by either. To add a place or a main area, edit that file and push.
+
+**Visitor counts:** the admin page shows unique visitors today, this month and for the last 14 days. Run `supabase/visitors.sql` once in Supabase > SQL Editor to switch it on. Each browser counts once a day and once a month; bots and admin pages aren't counted.
+
 ## Reviews
 
 Anyone can review a PG on its page: a name, 1 to 5 stars and a comment, with no account. Reviews go live at once and only the admin can delete them (on `/admin`, under Reviews). PG cards show the average stars and how many reviews there are.

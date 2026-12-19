@@ -2,7 +2,8 @@
 
 import { useActionState, useState } from "react";
 import { savePg } from "@/app/owner/actions";
-import { AREAS, AMENITIES, FOOD, GENDERS, ROOMMATES, SHARING } from "@/lib/constants";
+import { AMENITIES, FOOD, GENDERS, ROOMMATES, SHARING } from "@/lib/constants";
+import { MAIN_AREAS, mainAreaOf, placeOf } from "@/lib/areas";
 import Submit from "./Submit";
 
 export type PgFormValues = {
@@ -31,6 +32,9 @@ export default function PgForm({ initial }: { initial: PgFormValues }) {
   const [vac, setVac] = useState(initial.vacancies);
   const [loc, setLoc] = useState({ lat: initial.lat, lng: initial.lng });
   const [locMsg, setLocMsg] = useState("");
+  const [mainArea, setMainArea] = useState(mainAreaOf(initial.area));
+  const [place, setPlace] = useState(placeOf(initial.area));
+  const places = MAIN_AREAS.find((m) => m.name === mainArea)?.places ?? [];
 
   const setRow = (i: number, k: keyof PgFormValues["vacancies"][number], v: string) =>
     setVac((rows) => rows.map((r, n) => (n === i ? { ...r, [k]: v } : r)));
@@ -90,8 +94,17 @@ export default function PgForm({ initial }: { initial: PgFormValues }) {
         <h2 style={{ fontSize: 18 }}>PG details</h2>
         <label className="field">PG name<input type="text" name="name" defaultValue={initial.name} required maxLength={80} /></label>
         <div className="grid2">
-          <label className="field">Area
-            <select name="area" defaultValue={initial.area}>{AREAS.map((a) => <option key={a.name}>{a.name}</option>)}</select>
+          <input type="hidden" name="area" value={place || mainArea} />
+          <label className="field">Main area
+            <select value={mainArea} onChange={(e) => { setMainArea(e.target.value); setPlace(""); }}>
+              {MAIN_AREAS.map((m) => <option key={m.name} value={m.name}>{m.name}</option>)}
+            </select>
+          </label>
+          <label className="field">Place
+            <select value={place} onChange={(e) => setPlace(e.target.value)}>
+              <option value="">Somewhere else in {mainArea}</option>
+              {places.map((p) => <option key={p} value={p}>{p}</option>)}
+            </select>
           </label>
           <label className="field">PG is for
             <select name="gender" value={gender} onChange={(e) => {

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { liveListings, isStale } from "@/lib/listings";
-import { DEFAULT_AREA, REFRESH_SECONDS } from "@/lib/constants";
+import { REGION, REFRESH_SECONDS } from "@/lib/constants";
 import Browse from "@/components/Browse";
 import AutoRefresh from "@/components/AutoRefresh";
 import TimeAgo from "@/components/TimeAgo";
@@ -42,7 +42,7 @@ export default async function Home() {
       <Browse
         listings={listings}
         serverNow={now}
-        stats={{ totalBeds, withBeds, today, area: DEFAULT_AREA }}
+        stats={{ totalBeds, withBeds, today, area: REGION }}
         ticker={latest.length > 0 && (
           <div className="ticker card" aria-label="Latest vacancy updates">
             <div className="tickrow">
@@ -60,7 +60,7 @@ export default async function Home() {
       <section className="band owners">
         <div className="wrap">
           <div>
-            <h2>Run a PG in {DEFAULT_AREA}? List it for FREE</h2>
+            <h2>Run a PG in {REGION}? List it for FREE</h2>
             <p className="muted" style={{ marginTop: 10 }}>
               Add photos, keep your free beds up to date with one tap, and get calls and WhatsApp messages from people looking nearby.
             </p>

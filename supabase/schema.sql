@@ -116,6 +116,19 @@ grant all on public.reviews to service_role;
 revoke all on public.reviews from anon, authenticated;
 alter table public.reviews enable row level security;
 
+-- Visitor counts for the admin page.
+-- `visitor` is a keyed one-way code of IP + browser that changes every period,
+-- so it can't follow anyone from one day or month to the next.
+create table if not exists public.site_visits (
+  period      text not null,
+  visitor     text not null,
+  created_at  timestamptz not null default now(),
+  primary key (period, visitor)
+);
+grant all on public.site_visits to service_role;
+revoke all on public.site_visits from anon, authenticated;
+alter table public.site_visits enable row level security;
+
 -- Count one view / call tap / WhatsApp tap.
 create or replace function public.bump_stat(p_pg uuid, p_kind text)
 returns void

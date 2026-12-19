@@ -9,6 +9,7 @@ import Stars from "./Stars";
 import TimeAgo from "./TimeAgo";
 import HeroArt from "./HeroArt";
 import { track } from "./Contact";
+import { MAIN_AREAS } from "@/lib/areas";
 
 export type HeroStats = { totalBeds: number; withBeds: number; today: number; area: string };
 
@@ -32,6 +33,8 @@ export default function Browse({ listings, serverNow, ticker, stats }: { listing
   const [me, setMe] = useState<Pt | null>(null);
   const [locMsg, setLocMsg] = useState("");
   const [showFull, setShowFull] = useState(false);
+  const [mainArea, setMainArea] = useState("");
+  const [place, setPlace] = useState("");
   const now = serverNow;
 
   function nearMe() {
@@ -49,8 +52,10 @@ export default function Browse({ listings, serverNow, ticker, stats }: { listing
     const max = maxRent ? Number(maxRent) : null;
     const matches = listings.filter((p) => {
       if (gender && p.gender !== gender) return false;
+      if (mainArea && p.mainArea !== mainArea) return false;
+      if (place && p.area !== place) return false;
       if (words.length) {
-        const hay = [p.name, p.area, p.address, p.landmark, p.gender, p.food, ...p.amenities].join(" ").toLowerCase();
+        const hay = [p.name, p.area, p.mainArea, p.address, p.landmark, p.gender, p.food, ...p.amenities].join(" ").toLowerCase();
         if (!words.every((w) => hay.includes(w))) return false;
       }
       return true;
@@ -75,9 +80,12 @@ export default function Browse({ listings, serverNow, ticker, stats }: { listing
       .filter((p) => !hasBed(p) && !share && max === null)
       .sort(byFreshness);
     return { available, full };
-  }, [listings, q, gender, share, maxRent, me, now]);
+  }, [listings, q, gender, share, maxRent, me, now, mainArea, place]);
 
-  const filtering = !!(q || gender || share || maxRent);
+  const count = (pred: (p: Listing) => boolean) => listings.filter(pred).length;
+  const places = MAIN_AREAS.find((m) => m.name === mainArea)?.places ?? [];
+
+  const filtering = !!(q || gender || share || maxRent || mainArea);
 
   return (
     <>
@@ -110,6 +118,16 @@ export default function Browse({ listings, serverNow, ticker, stats }: { listing
           {ticker}
 
           <div className="filters" role="group" aria-label="Filters">
+            <select aria-label="Main area" value={mainArea} onChange={(e) => { setMainArea(e.target.value); setPlace(""); }}>
+              <option value="">All areas</option>
+              {MAIN_AREAS.map((m) => <option key={m.name} value={m.name}>{m.name} ({count((p) => p.mainArea === m.name)})</option>)}
+            </select>
+            {mainArea && (
+              <select aria-label={`Place in ${mainArea}`} value={place} onChange={(e) => setPlace(e.target.value)}>
+                <option value="">All of {mainArea}</option>
+                {places.map((pl) => <option key={pl} value={pl}>{pl} ({count((p) => p.area === pl)})</option>)}
+              </select>
+            )}
             <button type="button" className="chip" aria-pressed={!gender} onClick={() => setGender("")}>All</button>
             {GENDERS.map((g) => (
               <button key={g} type="button" className="chip" aria-pressed={gender === g} onClick={() => setGender(gender === g ? "" : g)}>{g}</button>
@@ -174,7 +192,7 @@ function Card({ p, share, me, now }: { p: Listing; share: string; me: Pt | null;
       </Link>
       <div className="bd">
         <h3><Link href={`/pg/${p.id}`}>{p.name}</Link></h3>
-        <p className="where">{[p.area, p.landmark].filter(Boolean).join(" · ")}</p>
+        <p className="where">{[p.areaLabel, p.landmark].filter(Boolean).join(" · ")}</p>
         {p.rating && p.rating.count > 0 && (
           <Link href={`/pg/${p.id}#reviews`} className="rating-line">
             <Stars value={p.rating.avg} size={15} /> <b>{p.rating.avg.toFixed(1)}</b>

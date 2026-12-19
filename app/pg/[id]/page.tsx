@@ -35,8 +35,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   if (!data) return { title: "PG not found" };
   const l = data.listing;
   return {
-    title: `${l.name}, ${l.area}`,
-    description: `${l.gender} PG in ${l.area}. See free beds, rent and photos.`,
+    title: `${l.name}, ${l.areaLabel}`,
+    description: `${l.gender} PG in ${l.areaLabel}, Bangalore. See free beds, rent and photos.`,
     alternates: { canonical: `/pg/${l.id}` },
     openGraph: l.photos[0] ? { images: [l.photos[0]] } : undefined,
   };
@@ -69,7 +69,7 @@ export default async function PgPage({ params }: { params: Promise<{ id: string 
             <div>
               <span className={`tag g-${p.gender}`} style={{ position: "static", display: "inline-block" }}>{p.gender}</span>
               <h1 style={{ fontSize: "clamp(24px, 6vw, 30px)", marginTop: 8 }}>{p.name}</h1>
-              <p className="muted" style={{ marginTop: 4 }}>{[p.address, p.landmark, p.area].filter(Boolean).join(" · ")}</p>
+              <p className="muted" style={{ marginTop: 4 }}>{[p.address, p.landmark, p.areaLabel].filter(Boolean).join(" · ")}</p>
               {mapUrl && <p className="small" style={{ marginTop: 6 }}><a href={mapUrl} target="_blank" rel="noopener noreferrer">Open in Google Maps</a></p>}
             </div>
 
@@ -99,7 +99,7 @@ export default async function PgPage({ params }: { params: Promise<{ id: string 
             <div className="facts">
               <div><small>Food</small><b>{p.food}</b></div>
               <div><small>Deposit</small><b>{p.deposit != null ? inr(p.deposit) : "Ask the PG"}</b></div>
-              <div><small>Area</small><b>{p.area}</b></div>
+              <div><small>Area</small><b>{p.areaLabel}</b></div>
             </div>
 
             <div className="desk-contact"><ContactButtons pg={p.id} phone={p.phone} whatsapp={p.whatsapp} name={p.name} /></div>

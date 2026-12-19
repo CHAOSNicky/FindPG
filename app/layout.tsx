@@ -2,12 +2,13 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import "./globals.css";
 import { SITE_URL } from "@/lib/site";
+import VisitPing from "@/components/VisitPing";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   openGraph: { siteName: "FindPG", type: "website", images: ["/logo.png"] },
   title: { default: "FindPG: PGs with beds free right now", template: "%s · FindPG" },
-  description: "Find a PG in Mahadevapura, Bangalore with beds free right now. Live vacancy updates from PG managers, with photos, rent and sharing type.",
+  description: "Find a PG in East Bangalore (Mahadevapura, KR Puram, Whitefield, Marathahalli and nearby) with beds free right now. Live vacancy updates from PG managers, with photos, rent and sharing type.",
 };
 
 export const viewport: Viewport = { themeColor: "#3b3af0", width: "device-width", initialScale: 1, viewportFit: "cover" };
@@ -36,6 +37,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </nav>
           </div>
         </header>
+        <VisitPing />
         <main>{children}</main>
         <footer className="foot">
           <div className="wrap row between" style={{ gap: 16 }}>
@@ -43,7 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <img className="mark" src="/icon.png" alt="" width={34} height={34} />
               <span aria-hidden="true">Find<span>PG</span></span>
             </Link>
-            <span style={{ opacity: 0.9 }}>Live PG vacancies in Mahadevapura, Bangalore</span>
+            <span style={{ opacity: 0.9 }}>Live PG vacancies in East Bangalore</span>
             <span className="row" style={{ gap: 16 }}>
               <Link href="/owner">List your PG</Link>
               <Link href="/privacy">Privacy policy</Link>

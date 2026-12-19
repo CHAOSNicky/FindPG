@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { DEFAULT_AREA } from "@/lib/constants";
+import { REGION } from "@/lib/constants";
 import { SITE_HOST, CONTACT_EMAIL } from "@/lib/site";
 
 export const metadata = { title: "Privacy policy", description: "How FindPG collects and uses information, including cookies used for ads.", alternates: { canonical: "/privacy" } };
@@ -15,7 +15,7 @@ export default function Privacy() {
         <p className="muted small">Last updated {UPDATED}</p>
 
         <p>
-          FindPG ({SITE_HOST}) lists PGs in {DEFAULT_AREA}, Bangalore with their free beds, so people looking for a
+          FindPG ({SITE_HOST}) lists PGs in {REGION} with their free beds, so people looking for a
           room can find one and contact the PG directly. This page explains what information FindPG collects, why, and the
           choices you have.
         </p>
@@ -31,6 +31,7 @@ export default function Privacy() {
         <ul>
           <li><b>Enquiry counts:</b> we count page views and taps on Call and WhatsApp for each PG, so its manager can see how many people are interested. These are totals per PG, not a record of who you are.</li>
           <li><b>Spam and security checks:</b> to stop spam and password guessing, we keep a keyed, one-way code made from your internet (IP) address when you post a review, and a short record of login attempts with the phone number and IP address used. Old login records are cleared regularly.</li>
+          <li><b>Visitor counts:</b> we count how many different visitors come each day and each month. To tell visitors apart, we keep a keyed, one-way code made from your IP address and browser type. The code changes every day and every month, so it can&apos;t be used to follow you over time.</li>
           <li><b>Server logs:</b> our hosting provider keeps standard technical logs, such as IP address, browser type and the pages requested, to run and protect the site.</li>
         </ul>
 
