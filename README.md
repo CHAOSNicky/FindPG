@@ -82,7 +82,7 @@ You need: this GitHub repo, a Supabase account and a Vercel account. Both are fr
 
 ### Custom domain (findpg.online)
 
-1. Vercel → the project → **Settings → Domains** → add `findpg.online` and `www.findpg.online`, and let one redirect to the other.
+1. Vercel → the project → **Settings → Domains** → add `findpg.online` and `www.findpg.online`, and let one redirect to the other (FindPG uses www.findpg.online as the main address).
 2. Add the DNS records Vercel shows at your domain registrar (GoDaddy). HTTPS turns on by itself once they work.
 3. Optional: in **Settings → Domains**, set `find-pgs.vercel.app` to redirect to `findpg.online`, so there's one address.
 4. If you use another address, set `NEXT_PUBLIC_SITE_URL` in Vercel. The site uses it for canonical links, `sitemap.xml` and `robots.txt`.
