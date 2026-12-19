@@ -1,5 +1,6 @@
 "use client";
 import { useActionState } from "react";
+import { CONTACT_EMAIL } from "@/lib/site";
 import Link from "next/link";
 import { login, signup, changePassword } from "@/app/owner/actions";
 import type { FormState } from "@/lib/state";
@@ -24,7 +25,7 @@ export function LoginForm() {
       </label>
       <Submit className="btn primary block" pendingText="Logging in…">Log in</Submit>
       <p className="small muted">New here? <Link href="/owner/signup">Create an account</Link></p>
-      <p className="tiny muted">Forgot your password? Contact FindPG and we'll reset it for you.</p>
+      <p className="tiny muted">Forgot your password? Email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> and we&apos;ll reset it for you.</p>
     </form>
   );
 }

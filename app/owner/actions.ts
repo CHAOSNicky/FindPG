@@ -14,6 +14,7 @@ import { AREAS, AMENITIES, FOOD, GENDERS, MAX_PHOTOS, ROOMMATES, SHARING } from 
 import { readImage } from "@/lib/images";
 import { pgById } from "@/lib/listings";
 import type { FormState } from "@/lib/state";
+import { CONTACT_EMAIL } from "@/lib/site";
 
 // A real bcrypt hash of a random throwaway string, used to keep timing equal for unknown numbers.
 const DUMMY_HASH = "$2b$12$hG29OGAAKMRH8c1notwGf.Ttd0EQaOd6QwOZ1z4a7n7vjGJbnFlR2";
@@ -78,7 +79,7 @@ export async function login(_: FormState, f: FormData): Promise<FormState> {
     await recordAttempt(keys, false);
     return { error: "Wrong mobile number or password." };
   }
-  if (m.disabled) return { error: "This account is blocked. Contact FindPG." };
+  if (m.disabled) return { error: `This account is blocked. Email ${CONTACT_EMAIL} to sort it out.` };
 
   await clearFailures(keys[0]);
   await startManagerSession(m);

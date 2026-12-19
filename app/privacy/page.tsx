@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { DEFAULT_AREA } from "@/lib/constants";
-import { SITE_HOST } from "@/lib/site";
+import { SITE_HOST, CONTACT_EMAIL } from "@/lib/site";
 
 export const metadata = { title: "Privacy policy", description: "How FindPG collects and uses information, including cookies used for ads.", alternates: { canonical: "/privacy" } };
 
 const UPDATED = "19 December 2026";
 
 export default function Privacy() {
-  const contact = process.env.CONTACT_EMAIL?.trim();
+  const contact = CONTACT_EMAIL;
   return (
     <div className="wrap" style={{ marginTop: 18 }}>
       <article className="card pad legal">
@@ -77,6 +77,9 @@ export default function Privacy() {
           <li>You can clear or block cookies in your browser settings. If you do, logins and the review limit won&apos;t work in that browser.</li>
           <li>To ask about your information, or to have a review or account removed, {contact ? <>email <a href={`mailto:${contact}`}>{contact}</a>.</> : <>contact FindPG.</>}</li>
         </ul>
+
+        <h2>Contact</h2>
+        <p>For any question about this policy or your information, email <a href={`mailto:${contact}`}>{contact}</a>.</p>
 
         <h2>Changes</h2>
         <p>If this policy changes, we&apos;ll update this page and the date at the top.</p>
