@@ -12,9 +12,10 @@ import { startManagerSession, endManagerSession, requireManager, type Manager } 
 import { normalizePhone, isUuid } from "@/lib/format";
 import { AMENITIES, FOOD, GENDERS, MAX_PHOTOS, ROOMMATES, SHARING } from "@/lib/constants";
 import { readImage } from "@/lib/images";
-import { pgById } from "@/lib/listings";
+import { hasDetails, pgById } from "@/lib/listings";
 import type { FormState } from "@/lib/state";
 import { isValidArea } from "@/lib/areas";
+import { cleanDetails } from "@/lib/details";
 import { CONTACT_EMAIL } from "@/lib/site";
 
 // A real bcrypt hash of a random throwaway string, used to keep timing equal for unknown numbers.
@@ -177,6 +178,14 @@ export async function savePg(_: FormState, f: FormData): Promise<FormState> {
     about: str(f, "about", 1000),
     vacancy_updated_at: now,
     updated_at: now,
+    // Meals and house rules, once supabase/details.sql has run. The admin's "owner confirmed" mark is kept.
+    ...((await hasDetails()) ? {
+      details: cleanDetails({
+        meals: f.getAll("meals").map(String), curfew: str(f, "curfew", 40), notice: str(f, "notice", 30),
+        lock_in: str(f, "lock_in", 30), visitors: str(f, "visitors", 40),
+        confirmed_at: existing ? cleanDetails(existing.details).confirmed_at : undefined,
+      }),
+    } : {}),
   };
 
   let pgId = id;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import type { Listing } from "@/lib/types";
 import { GENDERS, SHARING, STALE_DAYS } from "@/lib/constants";
@@ -25,6 +25,14 @@ export const TOTALS_FROM = 10;
 
 type Pt = { lat: number; lng: number };
 
+/** Quick filters people ask for most. */
+const EXTRA_FILTERS: Record<string, (p: Listing) => boolean> = {
+  "Veg food": (p) => p.food === "Veg meals",
+  "Non-veg food": (p) => p.food === "Veg & non-veg meals",
+  AC: (p) => p.amenities.includes("AC"),
+  "Attached bathroom": (p) => p.amenities.includes("Attached bathroom"),
+};
+
 const DAY = 86400000;
 const bedsFree = (p: Listing) => p.vacancies.reduce((a, v) => a + v.beds_free, 0);
 const isStale = (p: Listing, now: number) => now - new Date(p.vacancy_updated_at).getTime() > STALE_DAYS * DAY;
@@ -48,6 +56,8 @@ export default function Browse({ listings, serverNow, ticker, stats, waitToken, 
   const [me, setMe] = useState<Pt | null>(null);
   const [locMsg, setLocMsg] = useState("");
   const [showFull, setShowFull] = useState(false);
+  const [extras, setExtras] = useState<string[]>([]);
+  const toggleExtra = (x: string) => setExtras((e) => (e.includes(x) ? e.filter((y) => y !== x) : [...e, x]));
   const [mainArea, setMainArea] = useState(initialMain);
   const [place, setPlace] = useState(initialPlace);
 
@@ -57,8 +67,30 @@ export default function Browse({ listings, serverNow, ticker, stats, waitToken, 
     if (window.location.pathname !== path) window.history.replaceState(window.history.state, "", path);
   }, [mainArea, place]);
 
+  // Count what people look for (area, place or typed words) once they pause for a moment.
+  const searchKey = `${mainArea}|${place}|${q.trim().toLowerCase()}`;
+  const sent = useRef(`${initialMain}|${initialPlace}|`);
+  const emptyNow = useRef(false);
+  useEffect(() => {
+    if (!mainArea && !q.trim()) return;
+    const t = setTimeout(() => {
+      if (sent.current === searchKey) return;
+      sent.current = searchKey;
+      const body = JSON.stringify({ area: mainArea, place, q: q.trim(), empty: emptyNow.current });
+      try { navigator.sendBeacon?.("/api/search", new Blob([body], { type: "application/json" })); } catch { /* best-effort */ }
+    }, 1500);
+    return () => clearTimeout(t);
+  }, [searchKey, mainArea, place, q]);
+  // Area pages count once when opened, too.
+  useEffect(() => {
+    if (!initialMain) return;
+    const body = JSON.stringify({ area: initialMain, place: initialPlace, q: "", empty: !listings.some((p) => p.mainArea === initialMain && bedsFree(p) > 0 && (!initialPlace || inPlace(p, initialPlace))) });
+    try { navigator.sendBeacon?.("/api/search", new Blob([body], { type: "application/json" })); } catch { /* best-effort */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   function clearFilters() {
-    setQ(""); setGender(""); setShare(""); setMaxRent(""); setMainArea(""); setPlace("");
+    setQ(""); setGender(""); setShare(""); setMaxRent(""); setMainArea(""); setPlace(""); setExtras([]);
   }
   const now = serverNow;
 
@@ -76,6 +108,7 @@ export default function Browse({ listings, serverNow, ticker, stats, waitToken, 
     const max = maxRent ? Number(maxRent) : null;
     const matches = listings.filter((p) => {
       if (!matchesGender(p, gender)) return false;
+      if (!extras.every((x) => EXTRA_FILTERS[x](p))) return false;
       if (mainArea && p.mainArea !== mainArea) return false;
       if (place && !inPlace(p, place)) return false;
       return matchesText(p, q);
@@ -100,8 +133,9 @@ export default function Browse({ listings, serverNow, ticker, stats, waitToken, 
       .filter((p) => !hasBed(p) && !share && max === null)
       .sort(byFreshness);
     return { available, full };
-  }, [listings, q, gender, share, maxRent, me, now, mainArea, place]);
+  }, [listings, q, gender, share, maxRent, me, now, mainArea, place, extras]);
 
+  emptyNow.current = available.length === 0;
   const count = (pred: (p: Listing) => boolean) => listings.filter(pred).length;
   // Counts only where there's something to count: "(0)" on 29 areas reads as an empty site.
   const n = (k: number) => (k > 0 ? ` (${k})` : "");
@@ -110,7 +144,17 @@ export default function Browse({ listings, serverNow, ticker, stats, waitToken, 
     : [];
   const places = MAIN_AREAS.find((m) => m.name === mainArea)?.places ?? [];
 
-  const filtering = !!(q || gender || share || maxRent || mainArea);
+  const filtering = !!(q || gender || share || maxRent || mainArea || extras.length);
+
+  // Picking an area or place name from the suggestions sets the area filter instead of a text search.
+  function onSearchInput(v: string) {
+    const t = v.trim().toLowerCase();
+    const main = MAIN_AREAS.find((m) => m.name.toLowerCase() === t);
+    const inMain = MAIN_AREAS.find((m) => m.places.some((pl) => pl.toLowerCase() === t));
+    if (main) { setMainArea(main.name); setPlace(""); setQ(""); return; }
+    if (inMain) { setMainArea(inMain.name); setPlace(inMain.places.find((pl) => pl.toLowerCase() === t) ?? ""); setQ(""); return; }
+    setQ(v);
+  }
 
   return (
     <>
@@ -122,8 +166,13 @@ export default function Browse({ listings, serverNow, ticker, stats, waitToken, 
             <p className="lead">PG managers update their free beds here as rooms open up. See photos, rent, sharing type and roommates, then call or WhatsApp the PG.</p>
             <form className="search" role="search" onSubmit={(e) => { e.preventDefault(); document.getElementById("results")?.scrollIntoView({ behavior: "smooth" }); }}>
               <label className="sr" htmlFor="q">Search PGs</label>
-              <input id="q" type="search" value={q} onChange={(e) => setQ(e.target.value)}
-                placeholder="Search a street, landmark or PG name" autoComplete="off" />
+              <input id="q" type="search" value={q} onChange={(e) => onSearchInput(e.target.value)} list="q-suggest"
+                placeholder="Search an area, landmark or PG name" autoComplete="off" />
+              <datalist id="q-suggest">
+                {MAIN_AREAS.map((m) => <option key={m.name} value={m.name} />)}
+                {MAIN_AREAS.flatMap((m) => m.places.map((pl) => <option key={pl} value={pl}>{m.name}</option>))}
+                {listings.map((p) => <option key={p.id} value={p.name}>{p.areaLabel}</option>)}
+              </datalist>
               <button type="button" className="btn ghost" onClick={nearMe}>Near me</button>
               <button type="submit" className="btn primary">Search</button>
             </form>
@@ -165,6 +214,9 @@ export default function Browse({ listings, serverNow, ticker, stats, waitToken, 
             <button type="button" className="chip" aria-pressed={!gender} onClick={() => setGender("")}>All</button>
             {GENDERS.map((g) => (
               <button key={g} type="button" className="chip" aria-pressed={gender === g} onClick={() => setGender(gender === g ? "" : g)}>{g}</button>
+            ))}
+            {Object.keys(EXTRA_FILTERS).map((x) => (
+              <button key={x} type="button" className="chip" aria-pressed={extras.includes(x)} onClick={() => toggleExtra(x)}>{x}</button>
             ))}
             <select aria-label="Sharing type" value={share} onChange={(e) => setShare(e.target.value)}>
               <option value="">Any sharing</option>
@@ -248,6 +300,7 @@ function Card({ p, share, me, now }: { p: Listing; share: string; me: Pt | null;
           </Link>
         )}
         <p className="price">{rent !== null ? <>{inr(rent)} <small>/ month onwards</small></> : <small>No beds free</small>}</p>
+        {p.deposit != null && <p className="deposit">Deposit {p.deposit > 0 ? inr(p.deposit) : "none"}</p>}
         <div className="vac">
           {rooms.length
             ? rooms.map((v) => <span key={v.id}>{v.sharing} · {v.beds_free} free</span>)
@@ -259,7 +312,8 @@ function Card({ p, share, me, now }: { p: Listing; share: string; me: Pt | null;
         </p>
         {stale && <p className="stale-note">Vacancy may be out of date. Call to check.</p>}
         <div className="acts">
-          <Link href={p.path} className="btn primary small">View PG</Link>
+          <Link href={p.path} className="btn ghost small">View</Link>
+          <a className="btn primary small" href={`tel:+91${p.phone}`} onClick={() => track(p.id, "calls")}>Call</a>
           <a className="btn wa small" href={`https://wa.me/91${p.whatsapp || p.phone}?text=${text}`} target="_blank" rel="noopener noreferrer"
             onClick={() => track(p.id, "whatsapps")}>WhatsApp</a>
         </div>

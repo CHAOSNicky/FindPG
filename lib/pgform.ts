@@ -2,12 +2,14 @@ import type { PgRow } from "./listings";
 import type { Vacancy } from "./types";
 import type { PgFormValues } from "@/components/PgForm";
 import { DEFAULT_AREA, areaName } from "./constants";
+import { cleanDetails } from "./details";
 
 export function blankForm(phone: string): PgFormValues {
   return {
     name: "", area: DEFAULT_AREA, gender: "Boys", address: "", landmark: "", phone, whatsapp: "",
     food: "Veg meals", deposit: "", amenities: ["Wi-Fi"], about: "", lat: "", lng: "",
     vacancies: [{ sharing: "Double", rent: "", beds_free: "1", roommates: "Male" }],
+    details: {},
   };
 }
 
@@ -20,5 +22,6 @@ export function formFrom(pg: PgRow, vac: Vacancy[]): PgFormValues {
     vacancies: [...vac].sort((a, b) => a.sort - b.sort).map((v) => ({
       sharing: v.sharing, rent: String(v.rent), beds_free: String(v.beds_free), roommates: v.roommates,
     })),
+    details: cleanDetails(pg.details),
   };
 }

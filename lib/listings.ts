@@ -3,10 +3,26 @@ import { db, publicUrl } from "./db";
 import { STALE_DAYS, areaName } from "./constants";
 import { mainAreaOf, areaLabel, slugify, guessPlace } from "./areas";
 import type { Listing, Vacancy } from "./types";
+import { cleanDetails } from "./details";
 import { ratingsFor } from "./reviews";
 
-export const PG_COLUMNS =
+const BASE_COLUMNS =
   "id,manager_id,name,area,gender,address,landmark,phone,whatsapp,food,deposit,amenities,about,lat,lng,photos,free_until,paid_until,hidden,vacancy_updated_at,created_at,updated_at";
+
+let detailsReady: { ok: boolean; at: number } | null = null;
+
+/** True once supabase/details.sql has added the details column. Checked once a minute. */
+export async function hasDetails(): Promise<boolean> {
+  if (detailsReady && (detailsReady.ok || Date.now() - detailsReady.at < 60000)) return detailsReady.ok;
+  const { error } = await db().from("pgs").select("details").limit(1);
+  detailsReady = { ok: !error, at: Date.now() };
+  return detailsReady.ok;
+}
+
+/** Columns to read for a PG: the details column only once it exists, so the site keeps working before the SQL runs. */
+export async function pgColumns(): Promise<string> {
+  return (await hasDetails()) ? `${BASE_COLUMNS},details` : BASE_COLUMNS;
+}
 
 export type PgRow = {
   id: string;
@@ -31,6 +47,7 @@ export type PgRow = {
   vacancy_updated_at: string;
   created_at: string;
   updated_at: string;
+  details?: unknown;
 };
 
 export type PgStatus = "live" | "hidden";
@@ -76,6 +93,8 @@ export function toListing(pg: PgRow, vacancies: Vacancy[]): Listing {
     vacancy_updated_at: pg.vacancy_updated_at,
     vacancies: [...vacancies].sort((a, b) => a.sort - b.sort),
     path: `/pg/${pg.id}`,
+    details: cleanDetails(pg.details),
+    since: pg.created_at,
   };
 }
 
@@ -99,12 +118,12 @@ export async function vacanciesFor(pgIds: string[]): Promise<Map<string, Vacancy
 export async function liveListings(): Promise<Listing[]> {
   const { data, error } = await db()
     .from("pgs")
-    .select(PG_COLUMNS)
+    .select(await pgColumns())
     .eq("hidden", false)
     .order("vacancy_updated_at", { ascending: false })
     .limit(1000);
   if (error) throw error;
-  const rows = ((data ?? []) as PgRow[]).filter((r) => isLive(statusOf(r)));
+  const rows = ((data ?? []) as unknown as PgRow[]).filter((r) => isLive(statusOf(r)));
   const ids = rows.map((r) => r.id);
   const [vac, ratings] = await Promise.all([vacanciesFor(ids), ratingsFor(ids)]);
   const slugs = slugMap(rows);
@@ -140,8 +159,8 @@ export async function liveSlugs(): Promise<Map<string, string>> {
 }
 
 export async function pgById(id: string): Promise<PgRow | null> {
-  const { data } = await db().from("pgs").select(PG_COLUMNS).eq("id", id).maybeSingle();
-  return (data as PgRow) ?? null;
+  const { data } = await db().from("pgs").select(await pgColumns()).eq("id", id).maybeSingle();
+  return (data as unknown as PgRow) ?? null;
 }
 
 export type StatRow = { pg_id: string; month: string; views: number; calls: number; whatsapps: number };

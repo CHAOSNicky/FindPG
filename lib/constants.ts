@@ -6,7 +6,7 @@ export const SHARING = ["Single", "Double", "Triple", "Four"] as const;
 export const ROOMMATES = ["Male", "Female", "Mixed"] as const;
 export const FOOD = ["Veg meals", "Veg & non-veg meals", "No food"] as const;
 export const AMENITIES = [
-  "Wi-Fi", "Food", "AC", "Hot water", "Washing machine", "Housekeeping",
+  "Wi-Fi", "Food", "AC", "Attached bathroom", "Hot water", "Washing machine", "Housekeeping",
   "Power backup", "Parking", "CCTV", "Fridge", "TV", "Gym",
 ] as const;
 

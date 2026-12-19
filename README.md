@@ -145,3 +145,12 @@ supabase/schema.sql  database tables, functions and the storage bucket
 - **PG addresses:** live PGs are at `/pg/<name>-<area>`. Old `/pg/<id>` links redirect there.
 - **Spellings:** place names match in any common spelling (Singgayanapalya, Singayyanapalya). A PG saved as "somewhere else in" a main area shows under the place its name, address or landmark mentions.
 - **Link previews:** home, area and PG pages draw their own share picture (`opengraph-image.tsx`).
+
+## Listing details, reports, search counts and quick links
+
+- Run `supabase/details.sql` once in Supabase > SQL Editor. Until then the site works as before, without these.
+- **Details:** owners can add meals, gate closing time, notice period, lock-in and visitor rules. Cards show the deposit and a Call button.
+- **Owner confirmed:** on the admin page, "Mark owner confirmed" after you've called the owner once. The PG page then shows "Owner confirmed by FindPG".
+- **Reports:** "Report this listing" on each PG page. Reports show on the admin page.
+- **Search counts:** the admin page shows which areas and words people search for, and how often nothing was found. No personal data is kept.
+- **Quick links:** owners get a link (on their dashboard, and from the admin "Nudge on WhatsApp" button) to update free beds without logging in. It stops working after 45 days or when they change their password.

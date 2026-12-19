@@ -32,6 +32,8 @@ export default function Privacy() {
         <ul>
           <li><b>Enquiry counts:</b> we count page views and taps on Call and WhatsApp for each PG, so its manager can see how many people are interested. These are totals per PG, not a record of who you are.</li>
           <li><b>Spam and security checks:</b> to stop spam and password guessing, we keep a keyed, one-way code made from your internet (IP) address when you post a review, and a short record of login attempts with the phone number and IP address used. Old login records are cleared regularly.</li>
+          <li><b>Search counts:</b> we count which areas and words people search for each day, and how many searches found no free bed, so we know where to add PGs. These counts aren&apos;t linked to you, your device or your IP address.</li>
+          <li><b>Listing reports:</b> if you report a listing, we keep the reason, your note and a keyed one-way code of your IP address, used only to stop spam.</li>
           <li><b>Visitor counts:</b> we count how many different visitors come each day and each month. To tell visitors apart, we keep a keyed, one-way code made from your IP address and browser type. The code changes every day and every month, so it can&apos;t be used to follow you over time.</li>
           <li><b>Server logs:</b> our hosting provider keeps standard technical logs, such as IP address, browser type and the pages requested, to run and protect the site.</li>
         </ul>

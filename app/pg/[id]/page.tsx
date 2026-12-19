@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { pgById, vacanciesFor, toListing, statusOf, isLive, isStale, liveSlugs } from "@/lib/listings";
-import { areaPath } from "@/lib/areas";
+import { areaPath, spellKey } from "@/lib/areas";
+import ReportForm from "@/components/ReportForm";
 import { currentManager, isAdmin } from "@/lib/session";
-import { inr, isUuid } from "@/lib/format";
+import { inr, isUuid, shortDate } from "@/lib/format";
 import { REFRESH_SECONDS, STALE_DAYS } from "@/lib/constants";
 import Gallery from "@/components/Gallery";
 import TimeAgo from "@/components/TimeAgo";
@@ -65,6 +66,17 @@ export default async function PgPage({ params }: { params: Promise<{ id: string 
   // Old /pg/<id> links move to the readable address.
   if (byId && live && p.path !== `/pg/${p.id}`) permanentRedirect(p.path);
   const token = live && reviews.ready ? await formToken(p.id) : "";
+  const reportToken = live ? await formToken(`report:${p.id}`) : "";
+  const d = p.details;
+  // Don't repeat "Mahadevapura" when the owner's address already says it.
+  const addressHasArea = spellKey(`${p.address} ${p.landmark}`).includes(spellKey(p.mainArea));
+  const rules: [string, string][] = [
+    ["Meals", d.meals?.length ? d.meals.join(", ") : ""],
+    ["Gate closes", d.curfew ?? ""],
+    ["Notice period", d.notice ?? ""],
+    ["Lock-in", d.lock_in ?? ""],
+    ["Visitors", d.visitors ?? ""],
+  ].filter((r): r is [string, string] => !!r[1]);
   const turnstile = env.turnstile();
   const beds = p.vacancies.reduce((a, v) => a + v.beds_free, 0);
   const stale = isStale(p.vacancy_updated_at);
@@ -90,7 +102,11 @@ export default async function PgPage({ params }: { params: Promise<{ id: string 
             <div>
               <span className={`tag g-${p.gender}`} style={{ position: "static", display: "inline-block" }}>{p.gender}</span>
               <h1 style={{ fontSize: "clamp(24px, 6vw, 30px)", marginTop: 8 }}>{p.name}</h1>
-              <p className="muted" style={{ marginTop: 4 }}>{[p.address, p.landmark, p.areaLabel].filter(Boolean).join(" · ")}</p>
+              <p className="muted" style={{ marginTop: 4 }}>{[p.address, p.landmark, addressHasArea ? "" : p.areaLabel].filter(Boolean).join(" · ")}</p>
+              <div className="trust">
+                {d.confirmed_at && <span className="ok">✓ Owner confirmed by FindPG</span>}
+                <span>On FindPG since {new Date(p.since).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}</span>
+              </div>
               {mapUrl && <p className="small" style={{ marginTop: 6 }}><a href={mapUrl} target="_blank" rel="noopener noreferrer">Open in Google Maps</a></p>}
             </div>
 
@@ -121,10 +137,12 @@ export default async function PgPage({ params }: { params: Promise<{ id: string 
               <div><small>Food</small><b>{p.food}</b></div>
               <div><small>Deposit</small><b>{p.deposit != null ? inr(p.deposit) : "Ask the PG"}</b></div>
               <div><small>Area</small><b>{p.areaLabel}</b></div>
+              {rules.map(([k, v]) => <div key={k}><small>{k}</small><b>{v}</b></div>)}
             </div>
 
             <div className="desk-contact"><ContactButtons pg={p.id} phone={p.phone} whatsapp={p.whatsapp} name={p.name} /></div>
-            <p className="tiny muted">FindPG lists PGs but doesn't visit them. Check the room and agreement in person before you pay anything.</p>
+            <p className="tiny muted">{d.confirmed_at ? "FindPG called this owner to confirm the PG is real. " : ""}Visit the PG and check the room and agreement in person before you pay anything.</p>
+            {live && <ReportForm pgId={p.id} token={reportToken} />}
           </div>
 
           <div className="g-more stack">
@@ -149,7 +167,7 @@ export default async function PgPage({ params }: { params: Promise<{ id: string 
                     <article key={r.id} className="review">
                       <div className="row between">
                         <b>{r.name}</b>
-                        <TimeAgo iso={r.created_at} />
+                        <span className="small muted">{shortDate(r.created_at)}</span>
                       </div>
                       <Stars value={r.stars} size={15} />
                       <p style={{ whiteSpace: "pre-line", marginTop: 4 }}>{r.comment}</p>

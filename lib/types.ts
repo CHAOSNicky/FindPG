@@ -1,3 +1,5 @@
+import type { PgDetails } from "./details";
+
 export type Vacancy = {
   id: string;
   sharing: string;
@@ -30,4 +32,7 @@ export type Listing = {
   rating?: { avg: number; count: number };
   /** The PG page address: /pg/<name-and-area> for live PGs, /pg/<id> otherwise. */
   path: string;
+  details: PgDetails;
+  /** When the PG was first listed. */
+  since: string;
 };

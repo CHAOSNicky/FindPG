@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/session";
 import { db } from "@/lib/db";
-import { PG_COLUMNS, type PgRow, vacanciesFor, statusOf, isStale, statsFor, sumStats } from "@/lib/listings";
+import { pgColumns, type PgRow, vacanciesFor, statusOf, isStale, statsFor, sumStats } from "@/lib/listings";
 import { istMonth, prettyPhone, shortDate } from "@/lib/format";
 import {
-  adminLogout, setHidden, adminDeletePg, setManagerBlocked, adminDeleteManager, adminDeleteReview, waitlistDone, waitlistDelete,
+  adminLogout, setHidden, adminDeletePg, setManagerBlocked, adminDeleteManager, adminDeleteReview, waitlistDone, waitlistDelete, setConfirmed, resolveReport,
 } from "./actions";
 import { ResetPassword } from "@/components/AdminForms";
 import TimeAgo from "@/components/TimeAgo";
@@ -12,6 +12,11 @@ import Stars from "@/components/Stars";
 import { recentReviews } from "@/lib/reviews";
 import { visitStats } from "@/lib/visits";
 import { waitlist } from "@/lib/waitlist";
+import { reportsList } from "@/lib/reportsData";
+import { demand } from "@/lib/searchStats";
+import { quickLink } from "@/lib/quick";
+import { cleanDetails } from "@/lib/details";
+import { hasDetails } from "@/lib/listings";
 import Submit from "@/components/Submit";
 import ConfirmButton from "@/components/ConfirmButton";
 
@@ -29,14 +34,21 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   await requireAdmin();
   const show = (await searchParams).show ?? "all";
   const [{ data: pgData }, { data: mData }] = await Promise.all([
-    db().from("pgs").select(PG_COLUMNS).order("created_at", { ascending: false }),
+    db().from("pgs").select(await pgColumns()).order("created_at", { ascending: false }),
     db().from("managers").select("id,name,phone,disabled,created_at").order("created_at", { ascending: false }),
   ]);
-  const allPgs = (pgData ?? []) as PgRow[];
+  const allPgs = (pgData ?? []) as unknown as PgRow[];
   const managers = (mData ?? []) as ManagerRow[];
   const mById = new Map(managers.map((m) => [m.id, m]));
   const ids = allPgs.map((p) => p.id);
-  const [vac, stats, reviews, visits, wait] = await Promise.all([vacanciesFor(ids), statsFor(ids), recentReviews(), visitStats(), waitlist()]);
+  const [vac, stats, reviews, visits, wait, reports, dem, detailsReady, links] = await Promise.all([
+    vacanciesFor(ids), statsFor(ids), recentReviews(), visitStats(), waitlist(), reportsList(), demand(), hasDetails(),
+    Promise.all(allPgs.map((p) => quickLink(p))),
+  ]);
+  const linkOf = new Map(allPgs.map((p, i) => [p.id, links[i]]));
+  const openReports = reports.rows.filter((r) => !r.resolved_at).length;
+  // Owner sign-up to live listing: accounts with at least one PG.
+  const withPg = new Set(allPgs.map((p) => p.manager_id)).size;
   const month = istMonth();
 
   const counts = { live: 0, hidden: 0 };
@@ -68,8 +80,11 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         <div className="card kpi"><b>{staleCount}</b><span>Vacancy out of date</span></div>
         <div className="card kpi"><b>{leadsMonth}</b><span>Calls + WhatsApp taps this month</span></div>
         <div className="card kpi"><b>{managers.length}</b><span>Manager accounts</span></div>
+        <div className="card kpi"><b>{withPg} of {managers.length}</b><span>Accounts with a PG listed</span></div>
+        <div className="card kpi"><b>{openReports}</b><span>Open listing reports</span></div>
       </div>
 
+      {!detailsReady && <p className="msg warn">Listing details, reports and search counts start once you run supabase/details.sql in Supabase &gt; SQL Editor.</p>}
       {!visits.ready && <p className="msg warn">Visitor counts start once you run supabase/visitors.sql in Supabase &gt; SQL Editor.</p>}
       {visits.ready && (
         <details className="card pad">
@@ -113,6 +128,14 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
                     <b>{free}</b> free
                     <div className="tiny muted"><TimeAgo iso={p.vacancy_updated_at} prefix="updated " /></div>
                     {isStale(p.vacancy_updated_at) && <span className="badge warn">Out of date</span>}
+                    {linkOf.get(p.id) && (
+                      <div style={{ marginTop: 6 }}>
+                        <a className="btn small green" target="_blank" rel="noopener noreferrer"
+                          href={`https://wa.me/91${m?.phone ?? p.whatsapp}?text=${encodeURIComponent(`Hi${m ? ` ${m.name.split(" ")[0]}` : ""}, this is FindPG. Does ${p.name} still have ${free} bed${free === 1 ? "" : "s"} free? Update it in one tap, no login needed: ${linkOf.get(p.id)}`)}`}>
+                          Nudge on WhatsApp
+                        </a>
+                      </div>
+                    )}
                   </td>
                   <td data-l="Leads">
                     {sm.views} views · {sm.calls} calls · {sm.whatsapps} WA
@@ -120,6 +143,13 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
                   </td>
                   <td data-l="Actions">
                     <div className="actions">
+                      {detailsReady && (
+                        <form action={setConfirmed}>
+                          <input type="hidden" name="id" value={p.id} />
+                          <input type="hidden" name="on" value={cleanDetails(p.details).confirmed_at ? "0" : "1"} />
+                          <Submit className="btn small" pendingText="…">{cleanDetails(p.details).confirmed_at ? "Unmark confirmed" : "Mark owner confirmed"}</Submit>
+                        </form>
+                      )}
                       <form action={setHidden}>
                         <input type="hidden" name="id" value={p.id} />
                         <input type="hidden" name="hidden" value={p.hidden ? "0" : "1"} />
@@ -173,6 +203,57 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           </tbody>
         </table>
       </div>
+
+      {reports.ready && (
+        <>
+          <h2 style={{ fontSize: 20, marginTop: 26 }}>Listing reports</h2>
+          <div className="card scroll">
+            <table className="tbl admin-table stackable">
+              <thead><tr><th>PG</th><th>Problem</th><th>Sent</th><th></th></tr></thead>
+              <tbody>
+                {reports.rows.map((r) => (
+                  <tr key={r.id} style={r.resolved_at ? { opacity: 0.55 } : undefined}>
+                    <td data-l="PG"><Link href={`/pg/${r.pg_id}`}>{r.pg_name}</Link></td>
+                    <td data-l="Problem"><b>{r.reason}</b>{r.note && <div className="small" style={{ whiteSpace: "pre-line" }}>{r.note}</div>}</td>
+                    <td data-l="Sent"><TimeAgo iso={r.created_at} /></td>
+                    <td data-l="Action">{r.resolved_at ? <span className="badge">Done</span> : (
+                      <form action={resolveReport}><input type="hidden" name="report" value={r.id} /><Submit className="btn small" pendingText="…">Mark done</Submit></form>
+                    )}</td>
+                  </tr>
+                ))}
+                {!reports.rows.length && <tr><td colSpan={4} className="empty">No reports.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+
+      {dem.ready && (
+        <>
+          <h2 style={{ fontSize: 20, marginTop: 26 }}>What people search for (last 30 days)</h2>
+          <p className="small muted" style={{ marginBottom: 8 }}>Areas with many searches and no free beds are where to find PG owners next.</p>
+          <div className="grid2">
+            <div className="card scroll">
+              <table className="tbl">
+                <thead><tr><th>Area</th><th>Searches</th><th>Found nothing</th></tr></thead>
+                <tbody>
+                  {dem.areas.map((r) => <tr key={r.key}><td>{r.key}</td><td><b>{r.searches}</b></td><td>{r.empty}</td></tr>)}
+                  {!dem.areas.length && <tr><td colSpan={3} className="empty">No area searches yet.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+            <div className="card scroll">
+              <table className="tbl">
+                <thead><tr><th>Typed search</th><th>Searches</th><th>Found nothing</th></tr></thead>
+                <tbody>
+                  {dem.queries.map((r) => <tr key={r.key}><td>{r.key}</td><td><b>{r.searches}</b></td><td>{r.empty}</td></tr>)}
+                  {!dem.queries.length && <tr><td colSpan={3} className="empty">No typed searches yet.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
 
       <h2 style={{ fontSize: 20, marginTop: 26 }}>Waiting for a bed</h2>
       {!wait.ready ? (

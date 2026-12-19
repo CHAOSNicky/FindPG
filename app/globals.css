@@ -373,3 +373,19 @@ table.tbl th { font-size: 13px; color: var(--muted); font-weight: 600; }
 /* Waitlist in empty results */
 .empty .waitlist { color: var(--ink); max-width: 520px; margin: 6px auto 0; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
 .empty .waitlist select { flex: 1 1 160px; }
+
+/* Report this listing */
+.report summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+.report[open] summary { color: var(--ink); font-weight: 600; }
+.trust { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.trust span { font-size: 13px; padding: 4px 10px; border-radius: 999px; background: var(--soft); color: var(--ink); }
+.trust .ok { background: var(--ok-bg); color: var(--ok); font-weight: 600; }
+.card .deposit { font-size: 13px; color: var(--muted); margin-top: -4px; }
+
+/* Phones: the picture under the search pushed the first PG below the fold. */
+@media (max-width: 640px) {
+  .hero .art { display: none; }
+  .hero .lead { display: none; }
+  .hero h1 { font-size: clamp(24px, 7vw, 30px); }
+  .hero .copy { padding-bottom: 18px; }
+}

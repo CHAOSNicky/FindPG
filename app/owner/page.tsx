@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { requireManager } from "@/lib/session";
 import { db } from "@/lib/db";
-import { PG_COLUMNS, type PgRow, vacanciesFor, statusOf, isStale, statsFor, sumStats } from "@/lib/listings";
+import { GOOD_PHOTOS } from "@/lib/details";
+import { quickLink } from "@/lib/quick";
+import { pgColumns, type PgRow, vacanciesFor, statusOf, isStale, statsFor, sumStats } from "@/lib/listings";
 import { inr, istMonth, prettyPhone } from "@/lib/format";
 import { STALE_DAYS } from "@/lib/constants";
 import { changeBeds, confirmBeds, markFull, logout, deletePg } from "./actions";
@@ -21,10 +23,10 @@ function StatusBadge({ pg }: { pg: PgRow }) {
 
 export default async function Dashboard() {
   const me = await requireManager();
-  const { data } = await db().from("pgs").select(PG_COLUMNS).eq("manager_id", me.id).order("created_at");
-  const pgs = (data ?? []) as PgRow[];
+  const { data } = await db().from("pgs").select(await pgColumns()).eq("manager_id", me.id).order("created_at");
+  const pgs = (data ?? []) as unknown as PgRow[];
   const ids = pgs.map((p) => p.id);
-  const [vac, stats] = await Promise.all([vacanciesFor(ids), statsFor(ids)]);
+  const [vac, stats, links] = await Promise.all([vacanciesFor(ids), statsFor(ids), Promise.all(pgs.map((p) => quickLink(p)))]);
   const month = istMonth();
 
   return (
@@ -43,7 +45,7 @@ export default async function Dashboard() {
       {!pgs.length && (
         <div className="card pad stack" style={{ textAlign: "center" }}>
           <h2>Add your first PG</h2>
-          <p className="muted">It goes live on FindPG straight away, free for the first 2 months.</p>
+          <p className="muted">It goes live on FindPG straight away. Listing is free.</p>
           <div><Link href="/owner/pg/new" className="btn amber">Add your PG</Link></div>
         </div>
       )}
@@ -55,7 +57,8 @@ export default async function Dashboard() {
       )}
 
       <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 330px), 1fr))" }}>
-        {pgs.map((pg) => {
+        {pgs.map((pg, i) => {
+          const link = links[i];
           const rooms = vac.get(pg.id) ?? [];
           const free = rooms.reduce((a, v) => a + v.beds_free, 0);
           const stale = isStale(pg.vacancy_updated_at);
@@ -111,6 +114,21 @@ export default async function Dashboard() {
                   </form>
                 )}
               </div>
+
+              {pg.photos.length < GOOD_PHOTOS && (
+                <p className="msg warn small">Only {pg.photos.length} photo{pg.photos.length === 1 ? "" : "s"}. Add a room, a bed, the bathroom and the building: PGs with real room photos get far more calls.</p>
+              )}
+
+              {link && (
+                <details>
+                  <summary className="small" style={{ cursor: "pointer", fontWeight: 600 }}>Update beds without logging in</summary>
+                  <p className="small muted" style={{ marginTop: 6 }}>Save this link on your phone. It opens a page where you change free beds in one tap, with no password. Keep it to yourself.</p>
+                  <div className="row" style={{ marginTop: 8 }}>
+                    <a className="btn small green" href={`https://wa.me/91${me.phone}?text=${encodeURIComponent(`My FindPG link to update free beds at ${pg.name}: ${link}`)}`} target="_blank" rel="noopener noreferrer">Send it to my WhatsApp</a>
+                    <a className="btn small" href={link}>Open it</a>
+                  </div>
+                </details>
+              )}
 
               <div>
                 <p className="tiny muted" style={{ marginBottom: 6 }}>Enquiries this month (all time)</p>

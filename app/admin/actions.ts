@@ -10,7 +10,8 @@ import {
 import { startAdminSession, endAdminSession, requireAdmin } from "@/lib/session";
 import { isUuid } from "@/lib/format";
 import { readImage } from "@/lib/images";
-import { pgById } from "@/lib/listings";
+import { pgById, hasDetails } from "@/lib/listings";
+import { cleanDetails } from "@/lib/details";
 import type { FormState } from "@/lib/state";
 
 const DAY = 86400000;
@@ -126,5 +127,24 @@ export async function waitlistDelete(f: FormData) {
   const id = f.get("entry");
   if (!isUuid(id)) return;
   await db().from("waitlist").delete().eq("id", id);
+  refresh();
+}
+
+/** Marks a PG as checked by you (you called the owner once): shows "Owner confirmed by FindPG". */
+export async function setConfirmed(f: FormData) {
+  const pg = await pgFrom(f);
+  if (!pg || !(await hasDetails())) return;
+  const details = cleanDetails(pg.details);
+  if (f.get("on") === "1") details.confirmed_at = new Date().toISOString();
+  else delete details.confirmed_at;
+  await db().from("pgs").update({ details }).eq("id", pg.id);
+  refresh();
+}
+
+export async function resolveReport(f: FormData) {
+  await requireAdmin();
+  const id = f.get("report");
+  if (!isUuid(id)) return;
+  await db().from("reports").update({ resolved_at: new Date().toISOString() }).eq("id", id);
   refresh();
 }

@@ -5,6 +5,7 @@ import { savePg } from "@/app/owner/actions";
 import { AMENITIES, FOOD, GENDERS, ROOMMATES, SHARING } from "@/lib/constants";
 import { MAIN_AREAS, AREA_GROUPS, mainAreaOf, placeOf } from "@/lib/areas";
 import Submit from "./Submit";
+import { MEALS, NOTICE, LOCK_IN, VISITORS, type PgDetails } from "@/lib/details";
 
 export type PgFormValues = {
   id?: string;
@@ -22,11 +23,12 @@ export type PgFormValues = {
   lat: string;
   lng: string;
   vacancies: { sharing: string; rent: string; beds_free: string; roommates: string }[];
+  details: PgDetails;
 };
 
 const mateFor = (g: string) => (g === "Girls" ? "Female" : g === "Boys" ? "Male" : "Mixed");
 
-export default function PgForm({ initial }: { initial: PgFormValues }) {
+export default function PgForm({ initial, detailsReady }: { initial: PgFormValues; detailsReady: boolean }) {
   const [state, act] = useActionState(savePg, undefined);
   const [gender, setGender] = useState(initial.gender);
   const [vac, setVac] = useState(initial.vacancies);
@@ -147,6 +149,32 @@ export default function PgForm({ initial }: { initial: PgFormValues }) {
             ))}
           </div>
         </fieldset>
+        {detailsReady && (
+          <>
+            <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+              <legend className="small" style={{ fontWeight: 600, marginBottom: 8 }}>Meals given <span className="hint">Leave empty if no food.</span></legend>
+              <div className="checks">
+                {MEALS.map((m) => (
+                  <label key={m}><input type="checkbox" name="meals" value={m} defaultChecked={initial.details.meals?.includes(m)} /> {m}</label>
+                ))}
+              </div>
+            </fieldset>
+            <div className="grid2">
+              <label className="field">Gate closing time <span className="hint">Like 10:30 PM, or No curfew.</span>
+                <input type="text" name="curfew" maxLength={40} defaultValue={initial.details.curfew ?? ""} placeholder="No curfew" />
+              </label>
+              <label className="field">Notice period
+                <select name="notice" defaultValue={initial.details.notice ?? ""}>{NOTICE.map((o) => <option key={o} value={o}>{o || "Not set"}</option>)}</select>
+              </label>
+              <label className="field">Lock-in period
+                <select name="lock_in" defaultValue={initial.details.lock_in ?? ""}>{LOCK_IN.map((o) => <option key={o} value={o}>{o || "Not set"}</option>)}</select>
+              </label>
+              <label className="field">Visitors
+                <select name="visitors" defaultValue={initial.details.visitors ?? ""}>{VISITORS.map((o) => <option key={o} value={o}>{o || "Not set"}</option>)}</select>
+              </label>
+            </div>
+          </>
+        )}
         <label className="field">About the PG <span className="hint">Rules, timings, what's nearby.</span>
           <textarea name="about" defaultValue={initial.about} maxLength={1000} />
         </label>
