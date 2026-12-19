@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { savePg } from "@/app/owner/actions";
 import { AMENITIES, FOOD, GENDERS, ROOMMATES, SHARING } from "@/lib/constants";
-import { MAIN_AREAS, mainAreaOf, placeOf } from "@/lib/areas";
+import { MAIN_AREAS, AREA_GROUPS, mainAreaOf, placeOf } from "@/lib/areas";
 import Submit from "./Submit";
 
 export type PgFormValues = {
@@ -97,7 +97,11 @@ export default function PgForm({ initial }: { initial: PgFormValues }) {
           <input type="hidden" name="area" value={place || mainArea} />
           <label className="field">Main area
             <select value={mainArea} onChange={(e) => { setMainArea(e.target.value); setPlace(""); }}>
-              {MAIN_AREAS.map((m) => <option key={m.name} value={m.name}>{m.name}</option>)}
+              {AREA_GROUPS.map((g) => (
+                <optgroup key={g.region} label={`${g.region} Bangalore`}>
+                  {g.areas.map((m) => <option key={m.name} value={m.name}>{m.name}</option>)}
+                </optgroup>
+              ))}
             </select>
           </label>
           <label className="field">Place

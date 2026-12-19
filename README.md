@@ -102,7 +102,7 @@ Every push to the `main` branch redeploys the site on Vercel by itself. Environm
 
 ## Areas and visitor counts
 
-**Areas:** `lib/areas.ts` holds the main areas of East Bangalore (Mahadevapura, KR Puram, Whitefield and so on) and the smaller places inside each. PG owners pick a main area and a place, and visitors can filter by either. To add a place or a main area, edit that file and push.
+**Areas:** `lib/areas.ts` holds the main areas of Bangalore, grouped by part of the city (Mahadevapura, Koramangala, HSR Layout and so on), and the smaller places inside each. PG owners pick a main area and a place, and visitors can filter by either. To add a place or a main area, edit that file and push.
 
 **Visitor counts:** the admin page shows unique visitors today, this month and for the last 14 days. Run `supabase/visitors.sql` once in Supabase > SQL Editor to switch it on. Each browser counts once a day and once a month; bots and admin pages aren't counted.
 

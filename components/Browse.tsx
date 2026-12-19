@@ -9,7 +9,7 @@ import Stars from "./Stars";
 import TimeAgo from "./TimeAgo";
 import HeroArt from "./HeroArt";
 import { track } from "./Contact";
-import { MAIN_AREAS } from "@/lib/areas";
+import { MAIN_AREAS, AREA_GROUPS } from "@/lib/areas";
 
 export type HeroStats = { totalBeds: number; withBeds: number; today: number; area: string };
 
@@ -120,7 +120,11 @@ export default function Browse({ listings, serverNow, ticker, stats }: { listing
           <div className="filters" role="group" aria-label="Filters">
             <select aria-label="Main area" value={mainArea} onChange={(e) => { setMainArea(e.target.value); setPlace(""); }}>
               <option value="">All areas</option>
-              {MAIN_AREAS.map((m) => <option key={m.name} value={m.name}>{m.name} ({count((p) => p.mainArea === m.name)})</option>)}
+              {AREA_GROUPS.map((g) => (
+                <optgroup key={g.region} label={`${g.region} Bangalore`}>
+                  {g.areas.map((m) => <option key={m.name} value={m.name}>{m.name} ({count((p) => p.mainArea === m.name)})</option>)}
+                </optgroup>
+              ))}
             </select>
             {mainArea && (
               <select aria-label={`Place in ${mainArea}`} value={place} onChange={(e) => setPlace(e.target.value)}>
