@@ -6,6 +6,7 @@ import { normalizePhone } from "@/lib/format";
 import { MAIN_AREAS } from "@/lib/areas";
 import { checkFormToken } from "@/lib/reviews";
 import type { FormState } from "@/lib/state";
+import { SHARING } from "@/lib/constants";
 
 export async function joinWaitlist(_: FormState, f: FormData): Promise<FormState> {
   if (String(f.get("website") ?? "")) return { ok: "Done." }; // honeypot: bots fill it, people don't see it
@@ -25,7 +26,15 @@ export async function joinWaitlist(_: FormState, f: FormData): Promise<FormState
   if (await isRateLimited([{ key, max: 8, minutes: 24 * 60 }])) return { error: "Too many sign-ups from this network today. Try again tomorrow." };
   await recordAttempt([key], false);
 
-  const { error } = await db().from("waitlist").upsert({ phone, area: main.name, place }, { onConflict: "phone,area,place", ignoreDuplicates: true });
+  const rent = Math.round(Number(f.get("max_rent") ?? 0));
+  const max_rent = Number.isFinite(rent) && rent >= 1000 && rent <= 100000 ? rent : null;
+  const sharingIn = String(f.get("sharing") ?? "");
+  const sharing = (SHARING as readonly string[]).includes(sharingIn) ? sharingIn : "";
+  // Budget and sharing need history.sql; before that, save the request without them.
+  let { error } = await db().from("waitlist").upsert({ phone, area: main.name, place, max_rent, sharing }, { onConflict: "phone,area,place" });
+  if (error && /max_rent|sharing/.test(error.message ?? "")) {
+    ({ error } = await db().from("waitlist").upsert({ phone, area: main.name, place }, { onConflict: "phone,area,place", ignoreDuplicates: true }));
+  }
   if (error) {
     console.error("waitlist insert failed", error);
     return { error: "Couldn't save that just now. Try again in a minute." };

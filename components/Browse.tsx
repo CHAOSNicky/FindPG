@@ -12,6 +12,9 @@ import { track } from "./Contact";
 import { MAIN_AREAS, AREA_GROUPS, areaPath, nearestAreas } from "@/lib/areas";
 import { inPlace, matchesGender, matchesText } from "@/lib/match";
 import WaitlistForm from "./WaitlistForm";
+import dynamic from "next/dynamic";
+
+const MapView = dynamic(() => import("./MapView"), { ssr: false });
 
 export type HeroStats = {
   totalBeds: number; withBeds: number; today: number; area: string;
@@ -57,6 +60,19 @@ export default function Browse({ listings, serverNow, ticker, stats, waitToken, 
   const [locMsg, setLocMsg] = useState("");
   const [showFull, setShowFull] = useState(false);
   const [extras, setExtras] = useState<string[]>([]);
+  const [mapOn, setMapOn] = useState(false);
+  // Saved PGs stay on this phone or browser only; no account needed.
+  const [saved, setSaved] = useState<string[]>([]);
+  const [onlySaved, setOnlySaved] = useState(false);
+  useEffect(() => {
+    try { setSaved(JSON.parse(localStorage.getItem("fp-saved") ?? "[]").filter((x: unknown) => typeof x === "string").slice(0, 100)); } catch { /* private mode */ }
+  }, []);
+  const toggleSave = (id: string) => setSaved((list) => {
+    const next = list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
+    try { localStorage.setItem("fp-saved", JSON.stringify(next)); } catch { /* private mode */ }
+    if (!next.length) setOnlySaved(false);
+    return next;
+  });
   const toggleExtra = (x: string) => setExtras((e) => (e.includes(x) ? e.filter((y) => y !== x) : [...e, x]));
   const [mainArea, setMainArea] = useState(initialMain);
   const [place, setPlace] = useState(initialPlace);
@@ -90,7 +106,7 @@ export default function Browse({ listings, serverNow, ticker, stats, waitToken, 
   }, []);
 
   function clearFilters() {
-    setQ(""); setGender(""); setShare(""); setMaxRent(""); setMainArea(""); setPlace(""); setExtras([]);
+    setQ(""); setGender(""); setShare(""); setMaxRent(""); setMainArea(""); setPlace(""); setExtras([]); setOnlySaved(false);
   }
   const now = serverNow;
 
@@ -109,6 +125,7 @@ export default function Browse({ listings, serverNow, ticker, stats, waitToken, 
     const matches = listings.filter((p) => {
       if (!matchesGender(p, gender)) return false;
       if (!extras.every((x) => EXTRA_FILTERS[x](p))) return false;
+      if (onlySaved && !saved.includes(p.id)) return false;
       if (mainArea && p.mainArea !== mainArea) return false;
       if (place && !inPlace(p, place)) return false;
       return matchesText(p, q);
@@ -133,7 +150,7 @@ export default function Browse({ listings, serverNow, ticker, stats, waitToken, 
       .filter((p) => !hasBed(p) && !share && max === null)
       .sort(byFreshness);
     return { available, full };
-  }, [listings, q, gender, share, maxRent, me, now, mainArea, place, extras]);
+  }, [listings, q, gender, share, maxRent, me, now, mainArea, place, extras, onlySaved, saved]);
 
   emptyNow.current = available.length === 0;
   const count = (pred: (p: Listing) => boolean) => listings.filter(pred).length;
@@ -144,7 +161,7 @@ export default function Browse({ listings, serverNow, ticker, stats, waitToken, 
     : [];
   const places = MAIN_AREAS.find((m) => m.name === mainArea)?.places ?? [];
 
-  const filtering = !!(q || gender || share || maxRent || mainArea || extras.length);
+  const filtering = !!(q || gender || share || maxRent || mainArea || extras.length || onlySaved);
 
   // Picking an area or place name from the suggestions sets the area filter instead of a text search.
   function onSearchInput(v: string) {
@@ -215,6 +232,9 @@ export default function Browse({ listings, serverNow, ticker, stats, waitToken, 
             {GENDERS.map((g) => (
               <button key={g} type="button" className="chip" aria-pressed={gender === g} onClick={() => setGender(gender === g ? "" : g)}>{g}</button>
             ))}
+            {saved.length > 0 && (
+              <button type="button" className="chip" aria-pressed={onlySaved} onClick={() => setOnlySaved(!onlySaved)}>♥ Saved ({saved.length})</button>
+            )}
             {Object.keys(EXTRA_FILTERS).map((x) => (
               <button key={x} type="button" className="chip" aria-pressed={extras.includes(x)} onClick={() => toggleExtra(x)}>{x}</button>
             ))}
@@ -235,10 +255,15 @@ export default function Browse({ listings, serverNow, ticker, stats, waitToken, 
             {me && <span className="pill">Sorted by distance <button type="button" onClick={() => setMe(null)}>Clear</button></span>}
             {q && <span className="pill">“{q}” <button type="button" onClick={() => setQ("")}>Clear</button></span>}
             {filtering && <button type="button" className="btn ghost small" onClick={clearFilters}>Clear filters</button>}
+            {available.some((p) => p.lat != null) && (
+              <button type="button" className="btn ghost small" aria-pressed={mapOn} onClick={() => setMapOn(!mapOn)}>{mapOn ? "Hide map" : "Map"}</button>
+            )}
           </div>
 
+          {mapOn && available.length > 0 && <MapView listings={available} />}
+
           {available.length ? (
-            <div className="grid">{available.map((p) => <Card key={p.id} p={p} share={share} me={me} now={now} />)}</div>
+            <div className="grid">{available.map((p) => <Card key={p.id} p={p} share={share} me={me} now={now} saved={saved.includes(p.id)} onSave={toggleSave} />)}</div>
           ) : (
             <div className="empty stack">
               {listings.length === 0 && !mainArea ? <p><b>We&apos;re adding PGs in {stats.area} right now.</b></p>
@@ -265,7 +290,12 @@ export default function Browse({ listings, serverNow, ticker, stats, waitToken, 
                 <span className="muted small">{full.length} PG{full.length === 1 ? "" : "s"}</span>
                 <button className="btn small ghost" onClick={() => setShowFull(!showFull)}>{showFull ? "Hide" : "Show"}</button>
               </div>
-              {showFull && <div className="grid">{full.map((p) => <Card key={p.id} p={p} share="" me={me} now={now} />)}</div>}
+              {showFull && <div className="grid">{full.map((p) => <Card key={p.id} p={p} share="" me={me} now={now} saved={saved.includes(p.id)} onSave={toggleSave} />)}</div>}
+              {showFull && available.length > 0 && (
+                <div className="empty stack" style={{ marginTop: 14 }}>
+                  <WaitlistForm key={`full|${mainArea}|${place}`} area={mainArea} place={place} token={waitToken} />
+                </div>
+              )}
             </>
           )}
         </div>
@@ -274,7 +304,7 @@ export default function Browse({ listings, serverNow, ticker, stats, waitToken, 
   );
 }
 
-function Card({ p, share, me, now }: { p: Listing; share: string; me: Pt | null; now: number }) {
+function Card({ p, share, me, now, saved, onSave }: { p: Listing; share: string; me: Pt | null; now: number; saved: boolean; onSave: (id: string) => void }) {
   const rent = minRent(p, share);
   const beds = bedsFree(p);
   const stale = isStale(p, now);
@@ -291,7 +321,8 @@ function Card({ p, share, me, now }: { p: Listing; share: string; me: Pt | null;
         {beds > 0 && <span className="freebeds"><span className="live-dot" />{beds} bed{beds === 1 ? "" : "s"} free</span>}
       </Link>
       <div className="bd">
-        <h3><Link href={p.path}>{p.name}</Link></h3>
+        <h3><Link href={p.path}>{p.name}</Link>
+          <button type="button" className="save" aria-pressed={saved} aria-label={saved ? `Remove ${p.name} from saved` : `Save ${p.name}`} onClick={() => onSave(p.id)}>{saved ? "♥ Saved" : "♡ Save"}</button></h3>
         <p className="where">{[p.areaLabel, p.landmark].filter(Boolean).join(" · ")}</p>
         {p.rating && p.rating.count > 0 && (
           <Link href={`${p.path}#reviews`} className="rating-line">

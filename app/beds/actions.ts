@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { isUuid } from "@/lib/format";
 import { pgForQuickToken } from "@/lib/quick";
 import type { FormState } from "@/lib/state";
+import { logBeds } from "@/lib/history";
 
 /** Saves free beds from a quick link: one number per room type, or "same as before". */
 export async function quickSaveBeds(_: FormState, f: FormData): Promise<FormState> {
@@ -20,6 +21,7 @@ export async function quickSaveBeds(_: FormState, f: FormData): Promise<FormStat
     }
   }
   await db().from("pgs").update({ vacancy_updated_at: new Date().toISOString() }).eq("id", pg.id);
+  await logBeds(pg.id, f.get("same") === "1" ? "same" : "quick");
   revalidatePath("/");
   revalidatePath("/owner");
   return { ok: f.get("same") === "1" ? "Thanks. Your free beds are confirmed for today." : "Saved. Your free beds are updated on FindPG." };

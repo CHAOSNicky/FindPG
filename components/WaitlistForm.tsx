@@ -3,6 +3,8 @@ import { useActionState } from "react";
 import { joinWaitlist } from "@/app/waitlist/actions";
 import { AREA_GROUPS } from "@/lib/areas";
 import Submit from "./Submit";
+import { SHARING } from "@/lib/constants";
+import { inr } from "@/lib/format";
 
 export default function WaitlistForm({ area, place, token }: { area: string; place: string; token: string }) {
   const [s, act] = useActionState(joinWaitlist, undefined);
@@ -26,6 +28,14 @@ export default function WaitlistForm({ area, place, token }: { area: string; pla
             ))}
           </select>
         )}
+        <select name="max_rent" aria-label="Budget" defaultValue="">
+          <option value="">Any budget</option>
+          {[6000, 8000, 10000, 12000, 15000, 20000].map((r) => <option key={r} value={r}>Up to {inr(r)}</option>)}
+        </select>
+        <select name="sharing" aria-label="Sharing" defaultValue="">
+          <option value="">Any sharing</option>
+          {SHARING.map((x) => <option key={x} value={x}>{x} sharing</option>)}
+        </select>
         <input type="tel" name="phone" inputMode="numeric" autoComplete="tel" placeholder="Your WhatsApp number" aria-label="Your WhatsApp number" required style={{ flex: "1 1 180px" }} />
         <Submit className="btn primary" pendingText="Saving…">Notify me</Submit>
       </div>

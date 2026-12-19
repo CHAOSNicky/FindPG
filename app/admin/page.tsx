@@ -270,7 +270,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
               <tbody>
                 {wait.rows.map((w) => (
                   <tr key={w.id}>
-                    <td data-l="Area"><b>{w.place ? `${w.place}, ${w.area}` : w.area}</b></td>
+                    <td data-l="Area"><b>{w.place ? `${w.place}, ${w.area}` : w.area}</b>
+                      {(w.max_rent || w.sharing) && <div className="tiny muted">{[w.sharing && `${w.sharing} sharing`, w.max_rent && `up to ₹${w.max_rent.toLocaleString("en-IN")}`].filter(Boolean).join(", ")}</div>}</td>
                     <td data-l="Number"><a href={`https://wa.me/91${w.phone}`} target="_blank" rel="noopener noreferrer">{prettyPhone(w.phone)}</a></td>
                     <td data-l="Asked"><TimeAgo iso={w.created_at} /></td>
                     <td data-l="Status">{w.notified_at ? <span className="badge">Messaged</span> : <span className="badge ok">Waiting</span>}</td>

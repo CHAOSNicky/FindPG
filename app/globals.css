@@ -389,3 +389,10 @@ table.tbl th { font-size: 13px; color: var(--muted); font-weight: 600; }
   .hero h1 { font-size: clamp(24px, 7vw, 30px); }
   .hero .copy { padding-bottom: 18px; }
 }
+
+/* Map of PGs */
+.pgmap { height: min(60vh, 460px); border-radius: 16px; border: 1px solid var(--line); overflow: hidden; }
+.pgmap a { color: #2a29b8; }
+/* Save a PG */
+.save { border: 0; background: transparent; color: var(--accent); font-size: 14px; font-weight: 600; cursor: pointer; padding: 4px 0; }
+.pg .bd h3 { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }

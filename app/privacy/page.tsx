@@ -25,7 +25,7 @@ export default function Privacy() {
           <li><b>PG managers:</b> your name, mobile number and a password when you sign up. We keep only a scrambled (hashed) version of the password, never the password itself.</li>
           <li><b>PG listings:</b> the PG&apos;s name, address, landmark, map location, contact and WhatsApp numbers, photos, rooms, rent, free beds and amenities. These are shown publicly on the site, because that&apos;s the point of a listing.</li>
           <li><b>Reviews:</b> the name, star rating and comment you write. Reviews are public on the PG&apos;s page. You don&apos;t need an account to post one.</li>
-          <li><b>Bed alerts (waitlist):</b> if you ask to be told when a bed opens in an area, we keep your mobile number and the area you picked. Only the FindPG team sees it, and we use it only to message you about beds in that area.</li>
+          <li><b>Bed alerts (waitlist):</b> if you ask to be told when a bed opens in an area, we keep your mobile number, the area you picked, and the budget and sharing type if you chose them. Only the FindPG team sees it, and we use it only to message you about beds in that area.</li>
         </ul>
 
         <h2>Information collected automatically</h2>
@@ -43,6 +43,7 @@ export default function Privacy() {
         <ul>
           <li><b>fp_mgr</b> and <b>fp_adm</b> keep PG managers and the site admin logged in.</li>
           <li><b>fp_rv</b> is a random code that limits each browser to one review a day.</li>
+          <li><b>Saved PGs:</b> PGs you save with the heart stay in your browser&apos;s own storage on your device. We don&apos;t receive that list.</li>
         </ul>
 
         <h2>Advertising</h2>
@@ -60,6 +61,7 @@ export default function Privacy() {
           <li><b>Vercel</b> hosts the website.</li>
           <li><b>Supabase</b> stores the database and photos.</li>
           <li><b>Google Fonts</b> provides the site&apos;s fonts, so your browser contacts Google to load them.</li>
+          <li><b>OpenStreetMap</b> draws the map of PGs, and the map code loads from <b>unpkg</b>, only when you tap Map. Your browser then contacts them to load the map.</li>
           <li><b>Google Maps</b> opens only when you tap &ldquo;Open in Google Maps&rdquo;, and <b>WhatsApp</b> only when you tap a WhatsApp button. Those services have their own privacy policies.</li>
         </ul>
 

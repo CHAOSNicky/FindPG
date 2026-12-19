@@ -16,6 +16,7 @@ import { hasDetails, pgById } from "@/lib/listings";
 import type { FormState } from "@/lib/state";
 import { isValidArea } from "@/lib/areas";
 import { cleanDetails } from "@/lib/details";
+import { logBeds } from "@/lib/history";
 import { CONTACT_EMAIL } from "@/lib/site";
 
 // A real bcrypt hash of a random throwaway string, used to keep timing equal for unknown numbers.
@@ -202,6 +203,7 @@ export async function savePg(_: FormState, f: FormData): Promise<FormState> {
   }
   const { error: vErr } = await db().from("vacancies").insert(vac.map((v, i) => ({ ...v, pg_id: pgId, sort: i })));
   if (vErr) return { error: "Saved the PG, but the rooms didn't save. Try again." };
+  await logBeds(pgId, "edit");
 
   revalidatePath("/");
   revalidatePath("/owner");
@@ -232,6 +234,7 @@ export async function changeBeds(f: FormData) {
   const beds = Math.max(0, Math.min(200, v.beds_free + delta));
   await db().from("vacancies").update({ beds_free: beds }).eq("id", v.id);
   await db().from("pgs").update({ vacancy_updated_at: new Date().toISOString() }).eq("id", v.pg_id);
+  await logBeds(v.pg_id, "change");
   revalidatePath("/");
   revalidatePath("/owner");
 }
@@ -242,6 +245,7 @@ export async function confirmBeds(f: FormData) {
   const pg = await ownPg(me, f.get("id"));
   if (!pg) return;
   await db().from("pgs").update({ vacancy_updated_at: new Date().toISOString() }).eq("id", pg.id);
+  await logBeds(pg.id, "same");
   revalidatePath("/");
   revalidatePath("/owner");
 }
@@ -253,6 +257,7 @@ export async function markFull(f: FormData) {
   if (!pg) return;
   await db().from("vacancies").update({ beds_free: 0 }).eq("pg_id", pg.id);
   await db().from("pgs").update({ vacancy_updated_at: new Date().toISOString() }).eq("id", pg.id);
+  await logBeds(pg.id, "full");
   revalidatePath("/");
   revalidatePath("/owner");
 }

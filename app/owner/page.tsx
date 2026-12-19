@@ -3,6 +3,7 @@ import { requireManager } from "@/lib/session";
 import { db } from "@/lib/db";
 import { GOOD_PHOTOS } from "@/lib/details";
 import { quickLink } from "@/lib/quick";
+import { historyFor, kindLabel } from "@/lib/history";
 import { pgColumns, type PgRow, vacanciesFor, statusOf, isStale, statsFor, sumStats } from "@/lib/listings";
 import { inr, istMonth, prettyPhone } from "@/lib/format";
 import { STALE_DAYS } from "@/lib/constants";
@@ -26,7 +27,7 @@ export default async function Dashboard() {
   const { data } = await db().from("pgs").select(await pgColumns()).eq("manager_id", me.id).order("created_at");
   const pgs = (data ?? []) as unknown as PgRow[];
   const ids = pgs.map((p) => p.id);
-  const [vac, stats, links] = await Promise.all([vacanciesFor(ids), statsFor(ids), Promise.all(pgs.map((p) => quickLink(p)))]);
+  const [vac, stats, links, hist] = await Promise.all([vacanciesFor(ids), statsFor(ids), Promise.all(pgs.map((p) => quickLink(p))), historyFor(ids)]);
   const month = istMonth();
 
   return (
@@ -138,6 +139,17 @@ export default async function Dashboard() {
                   <div><b>{m.whatsapps}</b><span>WhatsApp ({all.whatsapps})</span></div>
                 </div>
               </div>
+
+              {(hist.get(pg.id) ?? []).length > 0 && (
+                <details>
+                  <summary className="small" style={{ cursor: "pointer", fontWeight: 600 }}>Recent bed updates</summary>
+                  <ul className="small" style={{ listStyle: "none", padding: 0, marginTop: 6, display: "grid", gap: 4 }}>
+                    {(hist.get(pg.id) ?? []).map((h, k) => (
+                      <li key={k} className="row between"><span>{kindLabel(h.kind)} · {h.beds_free} free</span><TimeAgo iso={h.created_at} /></li>
+                    ))}
+                  </ul>
+                </details>
+              )}
 
               <div className="row">
                 <Link href={`/owner/pg/${pg.id}`} className="btn small">Edit details & photos ({pg.photos.length})</Link>

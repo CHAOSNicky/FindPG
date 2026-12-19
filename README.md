@@ -154,3 +154,11 @@ supabase/schema.sql  database tables, functions and the storage bucket
 - **Reports:** "Report this listing" on each PG page. Reports show on the admin page.
 - **Search counts:** the admin page shows which areas and words people search for, and how often nothing was found. No personal data is kept.
 - **Quick links:** owners get a link (on their dashboard, and from the admin "Nudge on WhatsApp" button) to update free beds without logging in. It stops working after 45 days or when they change their password.
+
+## Saved PGs, map, bed history and the one setup file
+
+- **One file:** `supabase/new-features.sql` holds waitlist.sql, details.sql and history.sql together. Run it once in Supabase > SQL Editor. Safe to run again.
+- **Saved PGs:** visitors tap ♡ Save on a card; the list stays in their browser, no account.
+- **Map:** the Map button shows PGs with free beds that have a saved location (OpenStreetMap tiles, Leaflet from unpkg).
+- **Bed history:** owners see their recent bed updates on the dashboard (needs history.sql).
+- **Waitlist budget and sharing:** optional on the "Notify me" form (needs history.sql).
