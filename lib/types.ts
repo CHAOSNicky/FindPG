@@ -28,4 +28,6 @@ export type Listing = {
   vacancy_updated_at: string;
   vacancies: Vacancy[];
   rating?: { avg: number; count: number };
+  /** The PG page address: /pg/<name-and-area> for live PGs, /pg/<id> otherwise. */
+  path: string;
 };

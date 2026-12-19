@@ -4,13 +4,14 @@ import { db } from "@/lib/db";
 import { PG_COLUMNS, type PgRow, vacanciesFor, statusOf, isStale, statsFor, sumStats } from "@/lib/listings";
 import { istMonth, prettyPhone, shortDate } from "@/lib/format";
 import {
-  adminLogout, setHidden, adminDeletePg, setManagerBlocked, adminDeleteManager, adminDeleteReview,
+  adminLogout, setHidden, adminDeletePg, setManagerBlocked, adminDeleteManager, adminDeleteReview, waitlistDone, waitlistDelete,
 } from "./actions";
 import { ResetPassword } from "@/components/AdminForms";
 import TimeAgo from "@/components/TimeAgo";
 import Stars from "@/components/Stars";
 import { recentReviews } from "@/lib/reviews";
 import { visitStats } from "@/lib/visits";
+import { waitlist } from "@/lib/waitlist";
 import Submit from "@/components/Submit";
 import ConfirmButton from "@/components/ConfirmButton";
 
@@ -35,7 +36,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   const managers = (mData ?? []) as ManagerRow[];
   const mById = new Map(managers.map((m) => [m.id, m]));
   const ids = allPgs.map((p) => p.id);
-  const [vac, stats, reviews, visits] = await Promise.all([vacanciesFor(ids), statsFor(ids), recentReviews(), visitStats()]);
+  const [vac, stats, reviews, visits, wait] = await Promise.all([vacanciesFor(ids), statsFor(ids), recentReviews(), visitStats(), waitlist()]);
   const month = istMonth();
 
   const counts = { live: 0, hidden: 0 };
@@ -172,6 +173,40 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           </tbody>
         </table>
       </div>
+
+      <h2 style={{ fontSize: 20, marginTop: 26 }}>Waiting for a bed</h2>
+      {!wait.ready ? (
+        <p className="msg warn">The waitlist isn&apos;t set up yet. Run <b>supabase/waitlist.sql</b> in Supabase &gt; SQL Editor, then reload this page.</p>
+      ) : (
+        <>
+          <p className="small muted" style={{ marginBottom: 8 }}>
+            People who asked for a WhatsApp message when a bed opens. Message them yourself, then tap Messaged.
+            {wait.byArea.size > 0 && <> Waiting now: {[...wait.byArea].sort((a, b) => b[1] - a[1]).map(([a, k]) => `${a} ${k}`).join(", ")}.</>}
+          </p>
+          <div className="card scroll">
+            <table className="tbl admin-table stackable">
+              <thead><tr><th>Area</th><th>Number</th><th>Asked</th><th>Status</th><th></th></tr></thead>
+              <tbody>
+                {wait.rows.map((w) => (
+                  <tr key={w.id}>
+                    <td data-l="Area"><b>{w.place ? `${w.place}, ${w.area}` : w.area}</b></td>
+                    <td data-l="Number"><a href={`https://wa.me/91${w.phone}`} target="_blank" rel="noopener noreferrer">{prettyPhone(w.phone)}</a></td>
+                    <td data-l="Asked"><TimeAgo iso={w.created_at} /></td>
+                    <td data-l="Status">{w.notified_at ? <span className="badge">Messaged</span> : <span className="badge ok">Waiting</span>}</td>
+                    <td data-l="Action">
+                      <div className="row" style={{ gap: 6 }}>
+                        {!w.notified_at && <form action={waitlistDone}><input type="hidden" name="entry" value={w.id} /><Submit className="btn small" pendingText="…">Messaged</Submit></form>}
+                        <form action={waitlistDelete}><input type="hidden" name="entry" value={w.id} /><ConfirmButton message={`Remove ${prettyPhone(w.phone)} from the waitlist?`}>Remove</ConfirmButton></form>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+                {!wait.rows.length && <tr><td colSpan={5} className="empty">Nobody on the waitlist yet.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
 
       <h2 style={{ fontSize: 20, marginTop: 26 }}>Reviews</h2>
       <p className="small muted" style={{ marginBottom: 8 }}>Reviews go live as soon as they&apos;re posted. Only you can delete one. Newest first.</p>

@@ -33,7 +33,8 @@ export async function signup(_: FormState, f: FormData): Promise<FormState> {
   if (!phone) return { error: "Enter a 10-digit Indian mobile number." };
   const pwErr = passwordProblem(password);
   if (pwErr) return { error: pwErr };
-  if (password !== confirm) return { error: "The two passwords don't match." };
+  // The sign-up form has one password box with Show / Hide; older pages may still send a second box.
+  if (f.has("confirm") && password !== confirm) return { error: "The two passwords don't match." };
 
   const ip = await clientIp();
   if (await isRateLimited([{ key: `signup:${ip}`, max: 10, minutes: 60 }]))

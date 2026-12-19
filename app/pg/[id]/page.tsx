@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { pgById, vacanciesFor, toListing, statusOf, isLive, isStale } from "@/lib/listings";
+import { notFound, permanentRedirect } from "next/navigation";
+import { pgById, vacanciesFor, toListing, statusOf, isLive, isStale, liveSlugs } from "@/lib/listings";
+import { areaPath } from "@/lib/areas";
 import { currentManager, isAdmin } from "@/lib/session";
 import { inr, isUuid } from "@/lib/format";
 import { REFRESH_SECONDS, STALE_DAYS } from "@/lib/constants";
@@ -16,10 +17,17 @@ import { env } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 
-async function load(id: string) {
-  if (!isUuid(id)) return null;
+/** The address may be a PG's readable name ("sr-comforts-co-living-pg-mahadevapura") or its id. */
+async function load(param: string) {
+  const slugs = await liveSlugs();
+  let id = param;
+  if (!isUuid(param)) {
+    id = [...slugs].find(([, slug]) => slug === param)?.[0] ?? "";
+    if (!id) return null;
+  }
   const pg = await pgById(id);
   if (!pg) return null;
+  const slug = slugs.get(pg.id);
   const live = isLive(statusOf(pg));
   if (!live) {
     // Owners and the admin can still preview a hidden PG.
@@ -27,25 +35,35 @@ async function load(id: string) {
     if (!(me && me.id === pg.manager_id) && !(await isAdmin())) return null;
   }
   const [vac, reviews] = await Promise.all([vacanciesFor([pg.id]), reviewsFor(pg.id)]);
-  return { listing: toListing(pg, vac.get(pg.id) ?? []), live, reviews };
+  const listing = toListing(pg, vac.get(pg.id) ?? []);
+  if (live && slug) listing.path = `/pg/${slug}`;
+  return { listing, live, reviews, byId: isUuid(param) };
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const data = await load((await params).id);
   if (!data) return { title: "PG not found" };
   const l = data.listing;
+  const beds = l.vacancies.reduce((a, v) => a + v.beds_free, 0);
+  const rents = l.vacancies.map((v) => v.rent).filter((r) => r > 0);
+  const from = rents.length ? ` from ${inr(Math.min(...rents))} a month` : "";
+  const title = `${l.name}, ${l.areaLabel}, Bangalore: ${beds > 0 ? `${beds} bed${beds === 1 ? "" : "s"} free` : "PG"}`;
+  const description = `${l.gender} PG in ${l.areaLabel}, Bangalore${from}. ${beds > 0 ? `${beds} bed${beds === 1 ? "" : "s"} free now.` : "Full right now."} See photos, rent and sharing, then call or WhatsApp the PG.`;
   return {
-    title: `${l.name}, ${l.areaLabel}`,
-    description: `${l.gender} PG in ${l.areaLabel}, Bangalore. See free beds, rent and photos.`,
-    alternates: { canonical: `/pg/${l.id}` },
-    openGraph: l.photos[0] ? { images: [l.photos[0]] } : undefined,
+    title: { absolute: `${title} | FindPG` },
+    description,
+    alternates: { canonical: l.path },
+    openGraph: { title, description, url: l.path },
+    twitter: { card: "summary_large_image", title, description },
   };
 }
 
 export default async function PgPage({ params }: { params: Promise<{ id: string }> }) {
   const data = await load((await params).id);
   if (!data) notFound();
-  const { listing: p, live, reviews } = data;
+  const { listing: p, live, reviews, byId } = data;
+  // Old /pg/<id> links move to the readable address.
+  if (byId && live && p.path !== `/pg/${p.id}`) permanentRedirect(p.path);
   const token = live && reviews.ready ? await formToken(p.id) : "";
   const turnstile = env.turnstile();
   const beds = p.vacancies.reduce((a, v) => a + v.beds_free, 0);
@@ -58,7 +76,10 @@ export default async function PgPage({ params }: { params: Promise<{ id: string 
       <AutoRefresh seconds={REFRESH_SECONDS} />
       {live && <TrackView pg={p.id} />}
       <div className="wrap" style={{ marginTop: 18 }}>
-        <Link href="/" className="btn ghost small">← All PGs</Link>
+        <div className="row" style={{ gap: 8 }}>
+          <Link href="/" className="btn ghost small">← All PGs</Link>
+          <Link href={areaPath(p.mainArea)} className="btn ghost small">PGs in {p.mainArea}</Link>
+        </div>
         {!live && <p className="msg warn" style={{ marginTop: 10 }}>Preview: this PG is not shown to the public right now.</p>}
         <div className="pgpage" style={{ marginTop: 14 }}>
           <div className="g-gal">

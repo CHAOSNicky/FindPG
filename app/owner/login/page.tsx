@@ -11,6 +11,7 @@ export default async function Page() {
     <div className="narrow card pad stack">
       <h1 style={{ fontSize: 24 }}>PG owner login</h1>
       <p className="muted small">Update your free beds, photos and details.</p>
+      <p className="small free-line"><b>FREE.</b> No fees, no subscription, no commission. People who want a bed call or WhatsApp you directly.</p>
       <LoginForm />
     </div>
   );

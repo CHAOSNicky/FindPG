@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <div className="narrow card pad stack">
       <h1 style={{ fontSize: 24 }}>List your PG on FindPG</h1>
-      <p className="muted small">Listing your PG on FindPG is FREE. No fees, no subscription.</p>
+      <p className="small free-line"><b>FREE.</b> No fees, no subscription, no commission. People who want a bed call or WhatsApp you directly.</p>
       <SignupForm />
     </div>
   );

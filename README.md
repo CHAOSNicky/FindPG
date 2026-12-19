@@ -137,3 +137,11 @@ components/          UI pieces
 lib/                 database, sessions, passwords, rules and constants
 supabase/schema.sql  database tables, functions and the storage bucket
 ```
+
+## Waitlist and area pages
+
+- **Waitlist:** when an area has no free beds, visitors can leave their WhatsApp number to hear when one opens. Run `supabase/waitlist.sql` once in Supabase > SQL Editor. Numbers show on the admin page under "Waiting for a bed"; message people yourself and tap Messaged.
+- **Area pages:** every main area has its own page, like `/pg-in-mahadevapura`, and every place has one, like `/pg-in-mahadevapura/singayyanapalya`. Choosing an area on the home page changes the address to that page, so it can be shared.
+- **PG addresses:** live PGs are at `/pg/<name>-<area>`. Old `/pg/<id>` links redirect there.
+- **Spellings:** place names match in any common spelling (Singgayanapalya, Singayyanapalya). A PG saved as "somewhere else in" a main area shows under the place its name, address or landmark mentions.
+- **Link previews:** home, area and PG pages draw their own share picture (`opengraph-image.tsx`).

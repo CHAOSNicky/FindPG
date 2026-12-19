@@ -112,3 +112,19 @@ export async function adminDeleteReview(f: FormData) {
   if (data?.pg_id) revalidatePath(`/pg/${data.pg_id}`);
   refresh();
 }
+
+export async function waitlistDone(f: FormData) {
+  await requireAdmin();
+  const id = f.get("entry");
+  if (!isUuid(id)) return;
+  await db().from("waitlist").update({ notified_at: new Date().toISOString() }).eq("id", id);
+  refresh();
+}
+
+export async function waitlistDelete(f: FormData) {
+  await requireAdmin();
+  const id = f.get("entry");
+  if (!isUuid(id)) return;
+  await db().from("waitlist").delete().eq("id", id);
+  refresh();
+}

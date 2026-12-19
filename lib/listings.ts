@@ -1,7 +1,7 @@
 import "server-only";
 import { db, publicUrl } from "./db";
 import { STALE_DAYS, areaName } from "./constants";
-import { mainAreaOf, areaLabel } from "./areas";
+import { mainAreaOf, areaLabel, slugify, guessPlace } from "./areas";
 import type { Listing, Vacancy } from "./types";
 import { ratingsFor } from "./reviews";
 
@@ -51,7 +51,10 @@ export function isStale(vacancyUpdatedAt: string, now = Date.now()) {
 }
 
 export function toListing(pg: PgRow, vacancies: Vacancy[]): Listing {
-  const area = areaName(pg.area);
+  const saved = areaName(pg.area);
+  // An owner who picked "somewhere else in Mahadevapura" but wrote "Near Singgayanapalya Metro"
+  // is shown under Singayyanapalya. Nothing is changed in the database.
+  const area = mainAreaOf(saved) === saved ? guessPlace(saved, [pg.name, pg.address, pg.landmark]) ?? saved : saved;
   return {
     id: pg.id,
     name: pg.name,
@@ -72,6 +75,7 @@ export function toListing(pg: PgRow, vacancies: Vacancy[]): Listing {
     photos: (pg.photos ?? []).map(publicUrl),
     vacancy_updated_at: pg.vacancy_updated_at,
     vacancies: [...vacancies].sort((a, b) => a.sort - b.sort),
+    path: `/pg/${pg.id}`,
   };
 }
 
@@ -103,7 +107,36 @@ export async function liveListings(): Promise<Listing[]> {
   const rows = ((data ?? []) as PgRow[]).filter((r) => isLive(statusOf(r)));
   const ids = rows.map((r) => r.id);
   const [vac, ratings] = await Promise.all([vacanciesFor(ids), ratingsFor(ids)]);
-  return rows.map((r) => ({ ...toListing(r, vac.get(r.id) ?? []), rating: ratings.get(r.id) }));
+  const slugs = slugMap(rows);
+  return rows.map((r) => ({ ...toListing(r, vac.get(r.id) ?? []), rating: ratings.get(r.id), path: `/pg/${slugs.get(r.id)}` }));
+}
+
+type SlugRow = Pick<PgRow, "id" | "name" | "area" | "created_at">;
+
+/**
+ * Readable addresses for live PGs: "sr-comforts-co-living-pg-mahadevapura".
+ * If two PGs would get the same one, the later-added PG gets "-2", "-3" and so on.
+ */
+export function slugMap(rows: SlugRow[]): Map<string, string> {
+  const out = new Map<string, string>();
+  const used = new Set<string>();
+  for (const r of [...rows].sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id))) {
+    const main = mainAreaOf(areaName(r.area));
+    const name = slugify(r.name);
+    const base = name.includes(slugify(main)) ? name : slugify(`${r.name} ${main}`);
+    let slug = base || "pg";
+    for (let i = 2; used.has(slug); i++) slug = `${base}-${i}`;
+    used.add(slug);
+    out.set(r.id, slug);
+  }
+  return out;
+}
+
+/** Live PGs' readable addresses, for turning an address back into a PG. */
+export async function liveSlugs(): Promise<Map<string, string>> {
+  const { data, error } = await db().from("pgs").select("id,name,area,created_at,hidden").eq("hidden", false).limit(5000);
+  if (error) throw error;
+  return slugMap((data ?? []) as SlugRow[]);
 }
 
 export async function pgById(id: string): Promise<PgRow | null> {

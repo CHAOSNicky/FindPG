@@ -25,6 +25,7 @@ export default function Privacy() {
           <li><b>PG managers:</b> your name, mobile number and a password when you sign up. We keep only a scrambled (hashed) version of the password, never the password itself.</li>
           <li><b>PG listings:</b> the PG&apos;s name, address, landmark, map location, contact and WhatsApp numbers, photos, rooms, rent, free beds and amenities. These are shown publicly on the site, because that&apos;s the point of a listing.</li>
           <li><b>Reviews:</b> the name, star rating and comment you write. Reviews are public on the PG&apos;s page. You don&apos;t need an account to post one.</li>
+          <li><b>Bed alerts (waitlist):</b> if you ask to be told when a bed opens in an area, we keep your mobile number and the area you picked. Only the FindPG team sees it, and we use it only to message you about beds in that area.</li>
         </ul>
 
         <h2>Information collected automatically</h2>
@@ -69,14 +70,14 @@ export default function Privacy() {
         <h2>How long we keep it</h2>
         <p>
           Manager accounts and listings stay until the manager removes the PG or the account is removed. Reviews stay until
-          the admin deletes them. Removing a PG deletes its photos, enquiry counts and reviews.
+          the admin deletes them. Waitlist numbers stay until you ask us to remove yours, or until we clear old requests. Removing a PG deletes its photos, enquiry counts and reviews.
         </p>
 
         <h2>Your choices</h2>
         <ul>
           <li>PG managers can edit or remove their PG at any time from their dashboard.</li>
           <li>You can clear or block cookies in your browser settings. If you do, logins and the review limit won&apos;t work in that browser.</li>
-          <li>To ask about your information, or to have a review or account removed, {contact ? <>email <a href={`mailto:${contact}`}>{contact}</a>.</> : <>contact FindPG.</>}</li>
+          <li>To ask about your information, or to have a review, account or waitlist number removed, {contact ? <>email <a href={`mailto:${contact}`}>{contact}</a>.</> : <>contact FindPG.</>}</li>
         </ul>
 
         <h2>Contact</h2>

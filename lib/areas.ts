@@ -37,7 +37,7 @@ export const MAIN_AREAS: MainArea[] = [
   // South-East
   {
     name: "Koramangala", region: SE, lat: 12.9352, lng: 77.6245,
-    places: ["Koramangala 1st Block", "Koramangala 3rd Block", "Koramangala 4th Block", "Koramangala 5th Block", "Koramangala 6th Block", "Koramangala 7th Block", "Koramangala 8th Block", "Ejipura", "Venkatapura", "Jakkasandra", "ST Bed Layout", "John Nagar"],
+    places: ["Koramangala 1st Block", "Koramangala 2nd Block", "Koramangala 3rd Block", "Koramangala 4th Block", "Koramangala 5th Block", "Koramangala 6th Block", "Koramangala 7th Block", "Koramangala 8th Block", "Ejipura", "Venkatapura", "Jakkasandra", "ST Bed Layout", "John Nagar"],
   },
   {
     name: "HSR Layout", region: SE, lat: 12.9116, lng: 77.6474,
@@ -114,3 +114,82 @@ export function areaName(area: string | null | undefined): string {
 
 /** Main areas grouped by part of the city, for drop-down lists. */
 export const AREA_GROUPS = REGIONS.map((region) => ({ region, areas: MAIN_AREAS.filter((m) => m.region === region) }));
+
+// ---------------- Spellings and web addresses ----------------
+
+/**
+ * A loose spelling key, so "Singgayanapalya", "Singayyanapalya" and
+ * "Singayanapalya" all match: letters and digits only, lower case, with
+ * repeated letters squeezed to one and a few common sound swaps evened out.
+ */
+export function spellKey(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "")
+    .replace(/(ee|ii)/g, "i")
+    .replace(/(oo|uu)/g, "u")
+    .replace(/w/g, "v")
+    .replace(/th/g, "t")
+    .replace(/dh/g, "d")
+    .replace(/(.)\1+/g, "$1")
+    .replace(/ah?(?=[^aeiou]|$)/g, "a");
+}
+
+/** Other names people use for a place, beyond spelling differences. */
+const ALIASES: Record<string, string[]> = {
+  Singayyanapalya: ["Singayanapalya", "Singaiahnapalya", "Singayana Palya"],
+  "Garudacharpalya": ["Garudacharapalya", "Garudachar Palya"],
+  "KR Puram": ["Krishnarajapuram", "K R Puram"],
+  "HSR Layout": ["HSR"],
+  "BTM Layout": ["BTM"],
+  "JP Nagar": ["Jayaprakash Nagar", "J P Nagar"],
+  "RR Nagar": ["Rajarajeshwari Nagar", "R R Nagar"],
+  "CV Raman Nagar": ["C V Raman Nagar"],
+  Marathahalli: ["Marathalli"],
+};
+
+/** Every spelling key a place or main area is known by. */
+export function keysFor(name: string): string[] {
+  return [name, ...(ALIASES[name] ?? [])].map(spellKey);
+}
+
+/** Lower-case words joined by hyphens, for web addresses. */
+export function slugify(s: string): string {
+  return s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
+}
+
+export const areaPath = (main: string, place?: string) =>
+  `/pg-in-${slugify(main)}${place ? `/${slugify(place)}` : ""}`;
+
+export function mainAreaBySlug(slug: string): MainArea | undefined {
+  if (!slug.startsWith("pg-in-")) return undefined;
+  const s = slug.slice(6);
+  return MAIN_AREAS.find((m) => slugify(m.name) === s);
+}
+
+export function placeBySlug(main: MainArea, slug: string): string | undefined {
+  return main.places.find((p) => slugify(p) === slug);
+}
+
+/** Main areas nearest to this one, closest first. */
+export function nearestAreas(name: string): MainArea[] {
+  const m = MAIN_AREAS.find((x) => x.name === name);
+  if (!m) return MAIN_AREAS;
+  const d = (x: MainArea) => (x.lat - m.lat) ** 2 + ((x.lng - m.lng) * Math.cos((m.lat * Math.PI) / 180)) ** 2;
+  return MAIN_AREAS.filter((x) => x.name !== name).sort((a, b) => d(a) - d(b));
+}
+
+/**
+ * For a PG saved as "somewhere else in" a main area, the place its name,
+ * address or landmark mentions, in any spelling. Undefined if none does.
+ */
+export function guessPlace(main: string, texts: string[]): string | undefined {
+  const m = MAIN_AREAS.find((x) => x.name === main);
+  if (!m) return undefined;
+  const hay = texts.map(spellKey).join("|");
+  let best: { place: string; len: number } | undefined;
+  for (const place of m.places)
+    for (const k of keysFor(place))
+      if (k.length >= 4 && hay.includes(k) && (!best || k.length > best.len)) best = { place, len: k.length };
+  return best?.place;
+}

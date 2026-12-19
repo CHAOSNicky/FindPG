@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import type { Listing } from "@/lib/types";
 import { GENDERS, SHARING, STALE_DAYS } from "@/lib/constants";
@@ -9,9 +9,19 @@ import Stars from "./Stars";
 import TimeAgo from "./TimeAgo";
 import HeroArt from "./HeroArt";
 import { track } from "./Contact";
-import { MAIN_AREAS, AREA_GROUPS } from "@/lib/areas";
+import { MAIN_AREAS, AREA_GROUPS, areaPath, nearestAreas } from "@/lib/areas";
+import { inPlace, matchesGender, matchesText } from "@/lib/match";
+import WaitlistForm from "./WaitlistForm";
 
-export type HeroStats = { totalBeds: number; withBeds: number; today: number; area: string };
+export type HeroStats = {
+  totalBeds: number; withBeds: number; today: number; area: string;
+  /** Show the bed and PG totals only once there are enough PGs for them to mean something. */
+  showTotals: boolean;
+  latest: string | null;
+};
+
+/** Below this many live PGs, the hero shows the latest update time instead of totals. */
+export const TOTALS_FROM = 10;
 
 type Pt = { lat: number; lng: number };
 
@@ -25,7 +35,12 @@ function minRent(p: Listing, share: string) {
   return v.length ? Math.min(...v.map((x) => x.rent)) : null;
 }
 
-export default function Browse({ listings, serverNow, ticker, stats }: { listings: Listing[]; serverNow: number; ticker?: React.ReactNode; stats: HeroStats }) {
+type Props = {
+  listings: Listing[]; serverNow: number; ticker?: React.ReactNode; stats: HeroStats;
+  waitToken: string; initialMain?: string; initialPlace?: string; heading?: React.ReactNode;
+};
+
+export default function Browse({ listings, serverNow, ticker, stats, waitToken, initialMain = "", initialPlace = "", heading }: Props) {
   const [q, setQ] = useState("");
   const [gender, setGender] = useState("");
   const [share, setShare] = useState("");
@@ -33,8 +48,18 @@ export default function Browse({ listings, serverNow, ticker, stats }: { listing
   const [me, setMe] = useState<Pt | null>(null);
   const [locMsg, setLocMsg] = useState("");
   const [showFull, setShowFull] = useState(false);
-  const [mainArea, setMainArea] = useState("");
-  const [place, setPlace] = useState("");
+  const [mainArea, setMainArea] = useState(initialMain);
+  const [place, setPlace] = useState(initialPlace);
+
+  // Keep the address bar on the area's own page, so the link can be shared.
+  useEffect(() => {
+    const path = mainArea ? areaPath(mainArea, place || undefined) : "/";
+    if (window.location.pathname !== path) window.history.replaceState(window.history.state, "", path);
+  }, [mainArea, place]);
+
+  function clearFilters() {
+    setQ(""); setGender(""); setShare(""); setMaxRent(""); setMainArea(""); setPlace("");
+  }
   const now = serverNow;
 
   function nearMe() {
@@ -48,17 +73,12 @@ export default function Browse({ listings, serverNow, ticker, stats }: { listing
   }
 
   const { available, full } = useMemo(() => {
-    const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const max = maxRent ? Number(maxRent) : null;
     const matches = listings.filter((p) => {
-      if (gender && p.gender !== gender) return false;
+      if (!matchesGender(p, gender)) return false;
       if (mainArea && p.mainArea !== mainArea) return false;
-      if (place && p.area !== place) return false;
-      if (words.length) {
-        const hay = [p.name, p.area, p.mainArea, p.address, p.landmark, p.gender, p.food, ...p.amenities].join(" ").toLowerCase();
-        if (!words.every((w) => hay.includes(w))) return false;
-      }
-      return true;
+      if (place && !inPlace(p, place)) return false;
+      return matchesText(p, q);
     });
     const hasBed = (p: Listing) => {
       const r = minRent(p, share);
@@ -83,6 +103,11 @@ export default function Browse({ listings, serverNow, ticker, stats }: { listing
   }, [listings, q, gender, share, maxRent, me, now, mainArea, place]);
 
   const count = (pred: (p: Listing) => boolean) => listings.filter(pred).length;
+  // Counts only where there's something to count: "(0)" on 29 areas reads as an empty site.
+  const n = (k: number) => (k > 0 ? ` (${k})` : "");
+  const nearbyWithBeds = mainArea
+    ? nearestAreas(mainArea).filter((m) => listings.some((p) => p.mainArea === m.name && bedsFree(p) > 0)).slice(0, 3)
+    : [];
   const places = MAIN_AREAS.find((m) => m.name === mainArea)?.places ?? [];
 
   const filtering = !!(q || gender || share || maxRent || mainArea);
@@ -93,7 +118,7 @@ export default function Browse({ listings, serverNow, ticker, stats }: { listing
         <div className="wrap">
           <div className="copy">
             <p className="kicker"><span className="live-dot" aria-hidden="true" /> Live vacancies · {stats.area}</p>
-            <h1>Find a PG with a bed <em>free right now</em></h1>
+            {heading ?? <h1>Find a PG in Bangalore with a bed <em>free right now</em></h1>}
             <p className="lead">PG managers update their free beds here as rooms open up. See photos, rent, sharing type and roommates, then call or WhatsApp the PG.</p>
             <form className="search" role="search" onSubmit={(e) => { e.preventDefault(); document.getElementById("results")?.scrollIntoView({ behavior: "smooth" }); }}>
               <label className="sr" htmlFor="q">Search PGs</label>
@@ -103,11 +128,16 @@ export default function Browse({ listings, serverNow, ticker, stats }: { listing
               <button type="submit" className="btn primary">Search</button>
             </form>
             {locMsg && <p className="small" style={{ marginTop: 8, opacity: 0.9 }}>{locMsg}</p>}
-            <div className="counters">
-              <div className="counter"><b>{stats.totalBeds}</b><span>beds free now</span></div>
-              <div className="counter"><b>{stats.withBeds}</b><span>PGs with space</span></div>
-              <div className="counter"><b>{stats.today}</b><span>updated today</span></div>
-            </div>
+            {stats.showTotals ? (
+              <div className="counters">
+                <div className="counter"><b>{stats.totalBeds}</b><span>beds free now</span></div>
+                <div className="counter"><b>{stats.withBeds}</b><span>PGs with space</span></div>
+                <div className="counter"><b>{stats.today}</b><span>updated today</span></div>
+              </div>
+            ) : (
+              <p className="owner-line"><span className="live-dot" aria-hidden="true" /> Free beds updated by PG owners
+                {stats.latest && <> · last update <TimeAgo iso={stats.latest} /></>}</p>
+            )}
           </div>
           <div className="art"><HeroArt /></div>
         </div>
@@ -122,14 +152,14 @@ export default function Browse({ listings, serverNow, ticker, stats }: { listing
               <option value="">All areas</option>
               {AREA_GROUPS.map((g) => (
                 <optgroup key={g.region} label={`${g.region} Bangalore`}>
-                  {g.areas.map((m) => <option key={m.name} value={m.name}>{m.name} ({count((p) => p.mainArea === m.name)})</option>)}
+                  {g.areas.map((m) => <option key={m.name} value={m.name}>{m.name}{n(count((p) => p.mainArea === m.name))}</option>)}
                 </optgroup>
               ))}
             </select>
             {mainArea && (
               <select aria-label={`Place in ${mainArea}`} value={place} onChange={(e) => setPlace(e.target.value)}>
                 <option value="">All of {mainArea}</option>
-                {places.map((pl) => <option key={pl} value={pl}>{pl} ({count((p) => p.area === pl)})</option>)}
+                {places.map((pl) => <option key={pl} value={pl}>{pl}{n(count((p) => inPlace(p, pl)))}</option>)}
               </select>
             )}
             <button type="button" className="chip" aria-pressed={!gender} onClick={() => setGender("")}>All</button>
@@ -152,13 +182,27 @@ export default function Browse({ listings, serverNow, ticker, stats }: { listing
             {listings.length > 0 && <span className="muted small">{available.length} PG{available.length === 1 ? "" : "s"} · freshest updates first</span>}
             {me && <span className="pill">Sorted by distance <button type="button" onClick={() => setMe(null)}>Clear</button></span>}
             {q && <span className="pill">“{q}” <button type="button" onClick={() => setQ("")}>Clear</button></span>}
+            {filtering && <button type="button" className="btn ghost small" onClick={clearFilters}>Clear filters</button>}
           </div>
 
           {available.length ? (
             <div className="grid">{available.map((p) => <Card key={p.id} p={p} share={share} me={me} now={now} />)}</div>
           ) : (
-            <div className="empty">
-              {listings.length === 0 ? <><p><b>We&apos;re adding PGs in {stats.area} right now.</b></p><p>Check back soon, new listings go up every day.</p></> : filtering ? <><p><b>No PG with a free bed matches this.</b></p><p>Try fewer filters or tap Near me.</p></> : <><p><b>No beds are free right now.</b></p><p>Check back soon: PGs update their vacancies here as beds open up.</p></>}
+            <div className="empty stack">
+              {listings.length === 0 && !mainArea ? <p><b>We&apos;re adding PGs in {stats.area} right now.</b></p>
+                : mainArea ? <p><b>No beds free in {place || mainArea} right now.</b></p>
+                : filtering ? <p><b>No PG with a free bed matches this.</b></p>
+                : <p><b>No beds are free right now.</b></p>}
+              {nearbyWithBeds.length > 0 && (
+                <p className="row" style={{ gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
+                  <span className="muted">Beds free nearby:</span>
+                  {nearbyWithBeds.map((m) => (
+                    <button key={m.name} type="button" className="chip" onClick={() => { setMainArea(m.name); setPlace(""); }}>{m.name}</button>
+                  ))}
+                </p>
+              )}
+              {filtering && !mainArea && <p><button type="button" className="btn ghost small" onClick={clearFilters}>Clear filters</button></p>}
+              <WaitlistForm key={`${mainArea}|${place}`} area={mainArea} place={place} token={waitToken} />
             </div>
           )}
 
@@ -188,17 +232,17 @@ function Card({ p, share, me, now }: { p: Listing; share: string; me: Pt | null;
   const text = encodeURIComponent(`Hi, I saw ${p.name} on FindPG. Is a bed still free?`);
   return (
     <article className="card pg">
-      <Link href={`/pg/${p.id}`} className="ph" tabIndex={-1} aria-hidden="true">
+      <Link href={p.path} className="ph" tabIndex={-1} aria-hidden="true">
         {p.photos[0] ? <img src={p.photos[0]} alt="" loading="lazy" /> : <span className="noimg">No photo yet</span>}
         <span className={`tag g-${p.gender}`}>{p.gender}</span>
         {km !== null && <span className="dist">{km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`}</span>}
         {beds > 0 && <span className="freebeds"><span className="live-dot" />{beds} bed{beds === 1 ? "" : "s"} free</span>}
       </Link>
       <div className="bd">
-        <h3><Link href={`/pg/${p.id}`}>{p.name}</Link></h3>
+        <h3><Link href={p.path}>{p.name}</Link></h3>
         <p className="where">{[p.areaLabel, p.landmark].filter(Boolean).join(" · ")}</p>
         {p.rating && p.rating.count > 0 && (
-          <Link href={`/pg/${p.id}#reviews`} className="rating-line">
+          <Link href={`${p.path}#reviews`} className="rating-line">
             <Stars value={p.rating.avg} size={15} /> <b>{p.rating.avg.toFixed(1)}</b>
             <span className="muted">({p.rating.count} review{p.rating.count === 1 ? "" : "s"})</span>
           </Link>
@@ -215,7 +259,7 @@ function Card({ p, share, me, now }: { p: Listing; share: string; me: Pt | null;
         </p>
         {stale && <p className="stale-note">Vacancy may be out of date. Call to check.</p>}
         <div className="acts">
-          <Link href={`/pg/${p.id}`} className="btn primary small">View PG</Link>
+          <Link href={p.path} className="btn primary small">View PG</Link>
           <a className="btn wa small" href={`https://wa.me/91${p.whatsapp || p.phone}?text=${text}`} target="_blank" rel="noopener noreferrer"
             onClick={() => track(p.id, "whatsapps")}>WhatsApp</a>
         </div>

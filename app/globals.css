@@ -360,3 +360,16 @@ table.tbl th { font-size: 13px; color: var(--muted); font-weight: 600; }
 .legal p, .legal ul { margin-top: 10px; }
 .legal ul { padding-left: 20px; }
 .legal li + li { margin-top: 6px; }
+
+/* Password box with Show / Hide */
+.pw { position: relative; display: block; }
+.pw input { width: 100%; padding-right: 72px; }
+.pw-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; color: var(--link); font-weight: 600; font-size: 14px; padding: 8px 10px; cursor: pointer; }
+.free-line { background: var(--ok-bg); color: var(--ok); border-radius: 10px; padding: 10px 12px; }
+
+/* Hero line shown instead of totals while there are only a few PGs */
+.owner-line { margin-top: 18px; display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,.14); border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 500; }
+
+/* Waitlist in empty results */
+.empty .waitlist { color: var(--ink); max-width: 520px; margin: 6px auto 0; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+.empty .waitlist select { flex: 1 1 160px; }
