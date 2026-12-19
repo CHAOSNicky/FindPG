@@ -34,7 +34,12 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const data = await load((await params).id);
   if (!data) return { title: "PG not found" };
   const l = data.listing;
-  return { title: `${l.name}, ${l.area}`, description: `${l.gender} PG in ${l.area}. See free beds, rent and photos.` };
+  return {
+    title: `${l.name}, ${l.area}`,
+    description: `${l.gender} PG in ${l.area}. See free beds, rent and photos.`,
+    alternates: { canonical: `/pg/${l.id}` },
+    openGraph: l.photos[0] ? { images: [l.photos[0]] } : undefined,
+  };
 }
 
 export default async function PgPage({ params }: { params: Promise<{ id: string }> }) {

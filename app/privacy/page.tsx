@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { DEFAULT_AREA } from "@/lib/constants";
+import { SITE_HOST } from "@/lib/site";
 
-export const metadata = { title: "Privacy policy", description: "How FindPG collects and uses information, including cookies used for ads." };
+export const metadata = { title: "Privacy policy", description: "How FindPG collects and uses information, including cookies used for ads.", alternates: { canonical: "/privacy" } };
 
 const UPDATED = "19 December 2026";
 
@@ -14,7 +15,7 @@ export default function Privacy() {
         <p className="muted small">Last updated {UPDATED}</p>
 
         <p>
-          FindPG (find-pgs.vercel.app) lists PGs in {DEFAULT_AREA}, Bangalore with their free beds, so people looking for a
+          FindPG ({SITE_HOST}) lists PGs in {DEFAULT_AREA}, Bangalore with their free beds, so people looking for a
           room can find one and contact the PG directly. This page explains what information FindPG collects, why, and the
           choices you have.
         </p>

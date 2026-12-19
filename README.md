@@ -80,6 +80,15 @@ You need: this GitHub repo, a Supabase account and a Vercel account. Both are fr
 2. Open `https://YOUR-ADDRESS.vercel.app/owner/signup` on your phone, make a test account, add a test PG with a photo, and tap + and − on its beds. Check it shows on the home page with "Vacancy updated just now".
 3. When you're happy, remove the test PG (Remove PG on the dashboard) and share the site link with PG owners.
 
+### Custom domain (findpg.online)
+
+1. Vercel → the project → **Settings → Domains** → add `findpg.online` and `www.findpg.online`, and let one redirect to the other.
+2. Add the DNS records Vercel shows at your domain registrar (GoDaddy). HTTPS turns on by itself once they work.
+3. Optional: in **Settings → Domains**, set `find-pgs.vercel.app` to redirect to `findpg.online`, so there's one address.
+4. If you use another address, set `NEXT_PUBLIC_SITE_URL` in Vercel. The site uses it for canonical links, `sitemap.xml` and `robots.txt`.
+
+Logins are per address, so managers log in again once on the new domain.
+
 ### Updating the site
 
 Every push to the `main` branch redeploys the site on Vercel by itself. Environment variable changes need a redeploy: Vercel → Deployments → ⋯ → **Redeploy**.
@@ -99,7 +108,7 @@ Spam guards: one review per phone or browser every 24 hours, at most 3 a day fro
 
 **If your database was set up before reviews existed**, run `supabase/reviews.sql` once in Supabase > SQL Editor. Until then the site works but hides the review section.
 
-**Stronger robot check (optional):** create a free Cloudflare Turnstile widget for `find-pgs.vercel.app`, then add `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` in Vercel and redeploy. Without them the form shows FindPG's own "I'm not a robot" tick box.
+**Stronger robot check (optional):** create a free Cloudflare Turnstile widget for `findpg.online` and `www.findpg.online`, then add `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` in Vercel and redeploy. Without them the form shows FindPG's own "I'm not a robot" tick box.
 
 ## Run it on your own computer
 

@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { currentManager } from "@/lib/session";
 import { SignupForm } from "@/components/OwnerForms";
 
-export const metadata = { title: "List your PG" };
+export const metadata = { title: "List your PG", alternates: { canonical: "/owner/signup" } };
 export const dynamic = "force-dynamic";
 
 export default async function Page() {

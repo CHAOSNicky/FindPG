@@ -9,6 +9,8 @@ import type { Listing } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = { alternates: { canonical: "/" } };
+
 export default async function Home() {
   let listings: Listing[];
   try {
