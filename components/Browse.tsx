@@ -126,7 +126,7 @@ export default function Browse({ listings, serverNow, ticker, stats }: { listing
           <div className="section-title">
             <span className="live-dot" aria-hidden="true" />
             <h2>Beds free right now</h2>
-            <span className="muted small">{available.length} PG{available.length === 1 ? "" : "s"} · freshest updates first</span>
+            {listings.length > 0 && <span className="muted small">{available.length} PG{available.length === 1 ? "" : "s"} · freshest updates first</span>}
             {me && <span className="pill">Sorted by distance <button type="button" onClick={() => setMe(null)}>Clear</button></span>}
             {q && <span className="pill">“{q}” <button type="button" onClick={() => setQ("")}>Clear</button></span>}
           </div>
@@ -135,7 +135,7 @@ export default function Browse({ listings, serverNow, ticker, stats }: { listing
             <div className="grid">{available.map((p) => <Card key={p.id} p={p} share={share} me={me} now={now} />)}</div>
           ) : (
             <div className="empty">
-              {filtering ? <><p><b>No PG with a free bed matches this.</b></p><p>Try fewer filters or tap Near me.</p></> : <><p><b>No beds are free right now.</b></p><p>Check back soon: PGs update their vacancies here as beds open up.</p></>}
+              {listings.length === 0 ? <><p><b>We&apos;re adding PGs in {stats.area} right now.</b></p><p>Check back soon, new listings go up every day.</p></> : filtering ? <><p><b>No PG with a free bed matches this.</b></p><p>Try fewer filters or tap Near me.</p></> : <><p><b>No beds are free right now.</b></p><p>Check back soon: PGs update their vacancies here as beds open up.</p></>}
             </div>
           )}
 
