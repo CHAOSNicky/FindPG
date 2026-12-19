@@ -2,10 +2,9 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/session";
 import { db } from "@/lib/db";
 import { PG_COLUMNS, type PgRow, vacanciesFor, statusOf, isStale, statsFor, sumStats } from "@/lib/listings";
-import { daysLeft, istMonth, prettyPhone, shortDate } from "@/lib/format";
-import { MONTHLY_FEE } from "@/lib/constants";
+import { istMonth, prettyPhone, shortDate } from "@/lib/format";
 import {
-  adminLogout, markPaid, undoPayment, endFree, addFree, setHidden, adminDeletePg, setManagerBlocked, adminDeleteManager, adminDeleteReview,
+  adminLogout, setHidden, adminDeletePg, setManagerBlocked, adminDeleteManager, adminDeleteReview,
 } from "./actions";
 import { ResetPassword } from "@/components/AdminForms";
 import TimeAgo from "@/components/TimeAgo";
@@ -20,19 +19,16 @@ export const dynamic = "force-dynamic";
 type ManagerRow = { id: string; name: string; phone: string; disabled: boolean; created_at: string };
 
 const STATUS_LABEL = {
-  free: <span className="badge ok">Live · free</span>,
-  paid: <span className="badge ok">Live · paid</span>,
-  unpaid: <span className="badge bad">Hidden · unpaid</span>,
+  live: <span className="badge ok">Live</span>,
   hidden: <span className="badge bad">Hidden by you</span>,
 };
 
 export default async function Admin({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
   await requireAdmin();
   const show = (await searchParams).show ?? "all";
-  const [{ data: pgData }, { data: mData }, { data: payData }] = await Promise.all([
+  const [{ data: pgData }, { data: mData }] = await Promise.all([
     db().from("pgs").select(PG_COLUMNS).order("created_at", { ascending: false }),
     db().from("managers").select("id,name,phone,disabled,created_at").order("created_at", { ascending: false }),
-    db().from("payments").select("pg_id,amount,created_at").order("created_at", { ascending: false }).limit(1000),
   ]);
   const allPgs = (pgData ?? []) as PgRow[];
   const managers = (mData ?? []) as ManagerRow[];
@@ -41,16 +37,14 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   const [vac, stats, reviews] = await Promise.all([vacanciesFor(ids), statsFor(ids), recentReviews()]);
   const month = istMonth();
 
-  const counts = { free: 0, paid: 0, unpaid: 0, hidden: 0 };
+  const counts = { live: 0, hidden: 0 };
   for (const p of allPgs) counts[statusOf(p)]++;
-  const monthIncome = (payData ?? []).filter((p) => istMonth(new Date(p.created_at)) === month).reduce((a, p) => a + p.amount, 0);
   const leadsMonth = allPgs.reduce((a, p) => { const s = sumStats(stats, p.id, month); return a + s.calls + s.whatsapps; }, 0);
-  const freeEndingSoon = allPgs.filter((p) => statusOf(p) === "free" && daysLeft(p.free_until) <= 7).length;
+  const staleCount = allPgs.filter((p) => statusOf(p) === "live" && isStale(p.vacancy_updated_at)).length;
 
   const pgs = allPgs.filter((p) => {
     const s = statusOf(p);
-    if (show === "due") return s === "unpaid" || (s === "free" && daysLeft(p.free_until) <= 7) || (s === "paid" && daysLeft(p.paid_until) <= 5);
-    if (show === "hidden") return s === "unpaid" || s === "hidden";
+    if (show === "hidden") return s === "hidden";
     if (show === "stale") return isStale(p.vacancy_updated_at);
     return true;
   });
@@ -60,22 +54,20 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       <div className="dash-head">
         <h1 style={{ fontSize: 26 }}>FindPG admin</h1>
         <div className="row">
-          <Link href="/admin/settings" className="btn small">Payment QR</Link>
           <form action={adminLogout}><Submit className="btn small" pendingText="…">Log out</Submit></form>
         </div>
       </div>
 
       <div className="kpis">
-        <div className="card kpi"><b>{counts.free + counts.paid}</b><span>PGs live ({counts.free} free, {counts.paid} paid)</span></div>
-        <div className="card kpi"><b>{counts.unpaid}</b><span>Hidden for non-payment</span></div>
-        <div className="card kpi"><b>{freeEndingSoon}</b><span>Free access ends within 7 days</span></div>
-        <div className="card kpi"><b>₹{monthIncome}</b><span>Marked paid this month</span></div>
+        <div className="card kpi"><b>{counts.live}</b><span>PGs live</span></div>
+        <div className="card kpi"><b>{counts.hidden}</b><span>Hidden by you</span></div>
+        <div className="card kpi"><b>{staleCount}</b><span>Vacancy out of date</span></div>
         <div className="card kpi"><b>{leadsMonth}</b><span>Calls + WhatsApp taps this month</span></div>
         <div className="card kpi"><b>{managers.length}</b><span>Manager accounts</span></div>
       </div>
 
       <div className="filters" role="group" aria-label="Show">
-        {[["all", "All PGs"], ["due", "Payment due soon"], ["hidden", "Hidden"], ["stale", "Vacancy out of date"]].map(([k, label]) => (
+        {[["all", "All PGs"], ["hidden", "Hidden"], ["stale", "Vacancy out of date"]].map(([k, label]) => (
           <Link key={k} href={k === "all" ? "/admin" : `/admin?show=${k}`} className="chip" aria-pressed={show === k} style={{ textDecoration: "none", color: "inherit" }}>{label}</Link>
         ))}
       </div>
@@ -83,7 +75,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       <div className="card scroll">
         <table className="tbl admin-table stackable">
           <thead>
-            <tr><th>PG</th><th>Status</th><th>Free access</th><th>Paid</th><th>Vacancy</th><th>Leads (month / all)</th><th>Actions</th></tr>
+            <tr><th>PG</th><th>Status</th><th>Vacancy</th><th>Leads (month / all)</th><th>Actions</th></tr>
           </thead>
           <tbody>
             {pgs.map((p) => {
@@ -91,7 +83,6 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
               const m = mById.get(p.manager_id);
               const free = (vac.get(p.id) ?? []).reduce((a, v) => a + v.beds_free, 0);
               const sm = sumStats(stats, p.id, month), sa = sumStats(stats, p.id);
-              const freeLeft = daysLeft(p.free_until);
               return (
                 <tr key={p.id}>
                   <td data-l="PG">
@@ -100,44 +91,6 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
                     <div className="tiny muted">PG phone {prettyPhone(p.phone)} · added {shortDate(p.created_at)}</div>
                   </td>
                   <td data-l="Status">{STATUS_LABEL[s]}</td>
-                  <td data-l="Free access">
-                    {freeLeft > 0 ? <b>{freeLeft} days left</b> : <span className="muted">Ended</span>}
-                    <div className="tiny muted">until {shortDate(p.free_until)}</div>
-                    <div className="actions" style={{ marginTop: 6 }}>
-                      <form action={addFree}>
-                        <input type="hidden" name="id" value={p.id} />
-                        <select name="days" defaultValue="30" aria-label="Free days to add">
-                          <option value="7">+7 days</option><option value="15">+15 days</option>
-                          <option value="30">+1 month</option><option value="60">+2 months</option>
-                        </select>
-                        <Submit className="btn small" pendingText="…">Add free</Submit>
-                      </form>
-                      {freeLeft > 0 && (
-                        <form action={endFree}>
-                          <input type="hidden" name="id" value={p.id} />
-                          <ConfirmButton message={`End free access for ${p.name} now? It goes off the site unless it's paid.`}>End free</ConfirmButton>
-                        </form>
-                      )}
-                    </div>
-                  </td>
-                  <td data-l="Paid">
-                    {p.paid_until ? <>until {shortDate(p.paid_until)}</> : <span className="muted">Never paid</span>}
-                    <div className="actions" style={{ marginTop: 6 }}>
-                      <form action={markPaid}>
-                        <input type="hidden" name="id" value={p.id} />
-                        <select name="months" defaultValue="1" aria-label="Months paid">
-                          {[1, 2, 3, 6, 12].map((n) => <option key={n} value={n}>{n} mo · ₹{n * MONTHLY_FEE}</option>)}
-                        </select>
-                        <ConfirmButton className="btn small primary" message={`Mark ${p.name} as paid?`}>Mark paid</ConfirmButton>
-                      </form>
-                      {p.paid_until && (
-                        <form action={undoPayment}>
-                          <input type="hidden" name="id" value={p.id} />
-                          <ConfirmButton message="Undo the last payment you marked for this PG?">Undo</ConfirmButton>
-                        </form>
-                      )}
-                    </div>
-                  </td>
                   <td data-l="Vacancy">
                     <b>{free}</b> free
                     <div className="tiny muted"><TimeAgo iso={p.vacancy_updated_at} prefix="updated " /></div>
@@ -163,7 +116,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
                 </tr>
               );
             })}
-            {!pgs.length && <tr><td colSpan={7} className="empty">No PGs here.</td></tr>}
+            {!pgs.length && <tr><td colSpan={5} className="empty">No PGs here.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -192,7 +145,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
                     <input type="hidden" name="manager" value={m.id} />
                     <ConfirmButton message={(() => {
                       const n = allPgs.filter((p) => p.manager_id === m.id).length;
-                      return `Remove ${m.name}'s account for good?\n\n${n ? `Their ${n} PG${n === 1 ? "" : "s"} come off FindPG and are deleted, with photos, enquiry counts and payment records.` : "They have no PGs."} They can't log in again, but can sign up fresh with the same number. This can't be undone.`;
+                      return `Remove ${m.name}'s account for good?\n\n${n ? `Their ${n} PG${n === 1 ? "" : "s"} come off FindPG and are deleted, with photos, enquiry counts and reviews.` : "They have no PGs."} They can't log in again, but can sign up fresh with the same number. This can't be undone.`;
                     })()}>Remove account</ConfirmButton>
                   </form>
                 </td>

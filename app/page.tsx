@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { liveListings, isStale } from "@/lib/listings";
-import { DEFAULT_AREA, REFRESH_SECONDS, MONTHLY_FEE, FREE_MONTHS } from "@/lib/constants";
+import { DEFAULT_AREA, REFRESH_SECONDS } from "@/lib/constants";
 import Browse from "@/components/Browse";
 import AutoRefresh from "@/components/AutoRefresh";
 import TimeAgo from "@/components/TimeAgo";
@@ -58,18 +58,18 @@ export default async function Home() {
       <section className="band owners">
         <div className="wrap">
           <div>
-            <h2>Run a PG in {DEFAULT_AREA}? List it free</h2>
+            <h2>Run a PG in {DEFAULT_AREA}? List it for FREE</h2>
             <p className="muted" style={{ marginTop: 10 }}>
               Add photos, keep your free beds up to date with one tap, and get calls and WhatsApp messages from people looking nearby.
             </p>
-            <p className="big" style={{ marginTop: 14 }}><small className="pre">just </small>₹{MONTHLY_FEE}<small> / PG / month after {FREE_MONTHS} free months</small></p>
+            <p className="big" style={{ marginTop: 14 }}>FREE<small> No fees. No subscription.</small></p>
             <Link href="/owner/signup" className="btn dark" style={{ marginTop: 14 }}>List your PG</Link>
           </div>
           <div className="steps">
             <div className="step"><i>1</i><h3>Sign up</h3><p className="note">With your phone number and a password.</p></div>
             <div className="step"><i>2</i><h3>Add your PG</h3><p className="note">Photos, rooms, rent and beds free. It goes live straight away.</p></div>
             <div className="step"><i>3</i><h3>Update beds</h3><p className="note">Tap + or − when a bed fills or frees up.</p></div>
-            <div className="step"><i>4</i><h3>Pay just ₹{MONTHLY_FEE}</h3><p className="note">After {FREE_MONTHS} free months, scan the QR on your dashboard.</p></div>
+            <div className="step"><i>4</i><h3>Get enquiries</h3><p className="note">Calls and WhatsApp messages come straight to you.</p></div>
           </div>
         </div>
       </section>

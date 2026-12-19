@@ -21,8 +21,6 @@ export const AMENITIES = [
 ] as const;
 
 export const MAX_PHOTOS = 6;
-export const MONTHLY_FEE = 100;
-export const FREE_MONTHS = 2;
 
 /** A PG whose beds were not updated or confirmed for this many days counts as stale. */
 export const STALE_DAYS = 7;

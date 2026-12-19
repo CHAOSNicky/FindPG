@@ -5,10 +5,10 @@
 Live PG vacancies for Bangalore. The pilot covers **Mahadevapura**.
 
 - **People looking for a PG** see which PGs have beds free right now, with photos, rent, sharing type and roommates, then call or WhatsApp the PG directly. Fresh updates come first; a PG that hasn't updated its beds for 7 days moves down the list with an "out of date" note.
-- **PG managers** sign up with their mobile number and a password, add their PG with up to 6 photos, and update free beds with one tap (+ / −, "Beds are the same", "Mark all full"). They see views, call taps and WhatsApp taps, and the UPI QR to pay.
-- **The admin** (you) sees every PG, its free access left, payments and leads. You can mark a PG paid, undo a payment, end free access early, add free time, hide or delete a PG, reset a manager's password and block a manager.
+- **PG managers** sign up with their mobile number and a password, add their PG with up to 6 photos, and update free beds with one tap (+ / −, "Beds are the same", "Mark all full"). They see views, call taps and WhatsApp taps.
+- **The admin** (you) sees every PG, its leads and its reviews. You can hide or delete a PG, delete a review, reset a manager's password, and block or remove a manager.
 
-Pricing built in: each new PG is live and free for 2 months, then just ₹100 a month. A PG that isn't paid goes off the site by itself and comes back once you mark it paid.
+FindPG is FREE for PG managers: every PG is live as soon as it's added and stays live unless the admin hides it. (The old `free_until`, `paid_until` and `payments` data is kept in the database but no longer used.)
 
 ## How it's built
 
@@ -77,9 +77,8 @@ You need: this GitHub repo, a Supabase account and a Vercel account. Both are fr
 ### Step 5. First run
 
 1. Open `https://YOUR-ADDRESS.vercel.app/admin` and log in with your `ADMIN_PASSWORD`.
-2. Click **Payment QR** and upload your UPI QR image. Managers see it on their dashboard.
-3. Open `https://YOUR-ADDRESS.vercel.app/owner/signup` on your phone, make a test account, add a test PG with a photo, and tap + and − on its beds. Check it shows on the home page with "Vacancy updated just now".
-4. When you're happy, delete the test PG (Edit → Delete PG) and share the site link with PG owners.
+2. Open `https://YOUR-ADDRESS.vercel.app/owner/signup` on your phone, make a test account, add a test PG with a photo, and tap + and − on its beds. Check it shows on the home page with "Vacancy updated just now".
+3. When you're happy, remove the test PG (Remove PG on the dashboard) and share the site link with PG owners.
 
 ### Updating the site
 
@@ -117,7 +116,7 @@ app/                 pages and server actions
   page.tsx           home: beds free right now, latest updates, search, near me
   pg/[id]/           one PG: photos, rooms, call and WhatsApp
   owner/             manager sign-up, login, dashboard, add/edit PG, photos
-  admin/             admin login, all PGs and managers, payment QR
+  admin/             admin login, all PGs, managers and reviews
   api/track/         counts views, call taps and WhatsApp taps
 components/          UI pieces
 lib/                 database, sessions, passwords, rules and constants

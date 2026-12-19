@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { requireManager } from "@/lib/session";
 import { db } from "@/lib/db";
-import { PG_COLUMNS, type PgRow, vacanciesFor, statusOf, isStale, statsFor, sumStats, paymentQrUrl } from "@/lib/listings";
-import { daysLeft, inr, istMonth, prettyPhone, shortDate } from "@/lib/format";
-import { MONTHLY_FEE, STALE_DAYS } from "@/lib/constants";
+import { PG_COLUMNS, type PgRow, vacanciesFor, statusOf, isStale, statsFor, sumStats } from "@/lib/listings";
+import { inr, istMonth, prettyPhone } from "@/lib/format";
+import { STALE_DAYS } from "@/lib/constants";
 import { changeBeds, confirmBeds, markFull, logout, deletePg } from "./actions";
 import { ChangePasswordForm } from "@/components/OwnerForms";
 import TimeAgo from "@/components/TimeAgo";
@@ -14,11 +14,9 @@ export const metadata = { title: "Your dashboard" };
 export const dynamic = "force-dynamic";
 
 function StatusBadge({ pg }: { pg: PgRow }) {
-  const s = statusOf(pg);
-  if (s === "free") return <span className="badge ok">Live · free for {daysLeft(pg.free_until)} more days</span>;
-  if (s === "paid") return <span className="badge ok">Live · paid till {shortDate(pg.paid_until)}</span>;
-  if (s === "hidden") return <span className="badge bad">Hidden by FindPG</span>;
-  return <span className="badge bad">Hidden · payment due</span>;
+  return statusOf(pg) === "live"
+    ? <span className="badge ok">Live on FindPG · free</span>
+    : <span className="badge bad">Hidden by FindPG</span>;
 }
 
 export default async function Dashboard() {
@@ -26,9 +24,8 @@ export default async function Dashboard() {
   const { data } = await db().from("pgs").select(PG_COLUMNS).eq("manager_id", me.id).order("created_at");
   const pgs = (data ?? []) as PgRow[];
   const ids = pgs.map((p) => p.id);
-  const [vac, stats, qr] = await Promise.all([vacanciesFor(ids), statsFor(ids), paymentQrUrl()]);
+  const [vac, stats] = await Promise.all([vacanciesFor(ids), statsFor(ids)]);
   const month = istMonth();
-  const anyDue = pgs.some((p) => statusOf(p) === "unpaid");
 
   return (
     <div className="wrap">
@@ -136,30 +133,6 @@ export default async function Dashboard() {
           );
         })}
       </div>
-
-      {pgs.length > 0 && (
-        <div className="card pad" style={{ marginTop: 22 }}>
-          <div className="row" style={{ alignItems: "flex-start", gap: 22 }}>
-            <div className="stack grow" style={{ minWidth: "min(100%, 260px)" }}>
-              <h2 style={{ fontSize: 19 }}>Payment</h2>
-              {anyDue && <p className="msg err">A PG of yours is hidden because its payment is due. Pay to bring it back.</p>}
-              <p>
-                Each PG is free for its first 2 months, then just <b>₹{MONTHLY_FEE} a month</b>. Scan the QR with any UPI app and
-                put your PG name in the payment note. We check payments by hand and mark your PG paid, usually within a day.
-              </p>
-              <table className="tbl stackable">
-                <thead><tr><th>PG</th><th>Free until</th><th>Paid until</th></tr></thead>
-                <tbody>
-                  {pgs.map((p) => (
-                    <tr key={p.id}><td data-l="PG"><b>{p.name}</b></td><td data-l="Free until">{shortDate(p.free_until)}</td><td data-l="Paid until">{shortDate(p.paid_until)}</td></tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {qr ? <img className="qr" style={{ marginInline: "auto" }} src={qr} alt="FindPG UPI payment QR code" /> : <p className="muted small">The payment QR will show here soon.</p>}
-          </div>
-        </div>
-      )}
 
       <details className="card pad" style={{ marginTop: 22 }}>
         <summary style={{ cursor: "pointer", fontWeight: 700 }}>Change password</summary>
