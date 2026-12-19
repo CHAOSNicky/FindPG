@@ -92,7 +92,7 @@ export default function Browse({ listings, serverNow, ticker, stats }: { listing
       <header className="hero">
         <div className="wrap">
           <div className="copy">
-            <p className="kicker"><span className="live-dot" aria-hidden="true" /> Live vacancies · {stats.area}, Bangalore</p>
+            <p className="kicker"><span className="live-dot" aria-hidden="true" /> Live vacancies · {stats.area}</p>
             <h1>Find a PG with a bed <em>free right now</em></h1>
             <p className="lead">PG managers update their free beds here as rooms open up. See photos, rent, sharing type and roommates, then call or WhatsApp the PG.</p>
             <form className="search" role="search" onSubmit={(e) => { e.preventDefault(); document.getElementById("results")?.scrollIntoView({ behavior: "smooth" }); }}>
