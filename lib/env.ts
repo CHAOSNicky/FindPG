@@ -50,6 +50,12 @@ export const env = {
     if (s.length < 32) throw new Error("SESSION_SECRET must be at least 32 characters long.");
     return s;
   },
+  /** Optional Cloudflare Turnstile keys for the review form's robot check. */
+  turnstile: () => {
+    const site = process.env.TURNSTILE_SITE_KEY?.trim() || process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || "";
+    const secret = process.env.TURNSTILE_SECRET_KEY?.trim() || "";
+    return site && secret ? { site, secret } : null;
+  },
   adminPassword: () => {
     const s = need("ADMIN_PASSWORD");
     if (s.length < 12) throw new Error("ADMIN_PASSWORD must be at least 12 characters long.");

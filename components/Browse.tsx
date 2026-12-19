@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { Listing } from "@/lib/types";
 import { GENDERS, SHARING, STALE_DAYS } from "@/lib/constants";
 import { distanceKm, inr } from "@/lib/format";
+import Stars from "./Stars";
 import TimeAgo from "./TimeAgo";
 import HeroArt from "./HeroArt";
 import { track } from "./Contact";
@@ -174,6 +175,12 @@ function Card({ p, share, me, now }: { p: Listing; share: string; me: Pt | null;
       <div className="bd">
         <h3><Link href={`/pg/${p.id}`}>{p.name}</Link></h3>
         <p className="where">{[p.area, p.landmark].filter(Boolean).join(" · ")}</p>
+        {p.rating && p.rating.count > 0 && (
+          <Link href={`/pg/${p.id}#reviews`} className="rating-line">
+            <Stars value={p.rating.avg} size={15} /> <b>{p.rating.avg.toFixed(1)}</b>
+            <span className="muted">({p.rating.count} review{p.rating.count === 1 ? "" : "s"})</span>
+          </Link>
+        )}
         <p className="price">{rent !== null ? <>{inr(rent)} <small>/ month onwards</small></> : <small>No beds free</small>}</p>
         <div className="vac">
           {rooms.length

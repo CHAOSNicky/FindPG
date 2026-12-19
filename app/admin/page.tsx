@@ -5,10 +5,12 @@ import { PG_COLUMNS, type PgRow, vacanciesFor, statusOf, isStale, statsFor, sumS
 import { daysLeft, istMonth, prettyPhone, shortDate } from "@/lib/format";
 import { MONTHLY_FEE } from "@/lib/constants";
 import {
-  adminLogout, markPaid, undoPayment, endFree, addFree, setHidden, adminDeletePg, setManagerBlocked, adminDeleteManager,
+  adminLogout, markPaid, undoPayment, endFree, addFree, setHidden, adminDeletePg, setManagerBlocked, adminDeleteManager, adminDeleteReview,
 } from "./actions";
 import { ResetPassword } from "@/components/AdminForms";
 import TimeAgo from "@/components/TimeAgo";
+import Stars from "@/components/Stars";
+import { recentReviews } from "@/lib/reviews";
 import Submit from "@/components/Submit";
 import ConfirmButton from "@/components/ConfirmButton";
 
@@ -36,7 +38,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   const managers = (mData ?? []) as ManagerRow[];
   const mById = new Map(managers.map((m) => [m.id, m]));
   const ids = allPgs.map((p) => p.id);
-  const [vac, stats] = await Promise.all([vacanciesFor(ids), statsFor(ids)]);
+  const [vac, stats, reviews] = await Promise.all([vacanciesFor(ids), statsFor(ids), recentReviews()]);
   const month = istMonth();
 
   const counts = { free: 0, paid: 0, unpaid: 0, hidden: 0 };
@@ -197,6 +199,32 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
               </tr>
             ))}
             {!managers.length && <tr><td colSpan={6} className="empty">No managers yet.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+
+      <h2 style={{ fontSize: 20, marginTop: 26 }}>Reviews</h2>
+      <p className="small muted" style={{ marginBottom: 8 }}>Reviews go live as soon as they&apos;re posted. Only you can delete one. Newest first.</p>
+      <div className="card scroll">
+        <table className="tbl admin-table stackable">
+          <thead><tr><th>PG</th><th>Stars</th><th>Name</th><th>Review</th><th>Posted</th><th></th></tr></thead>
+          <tbody>
+            {reviews.map((r) => (
+              <tr key={r.id}>
+                <td data-l="PG"><Link href={`/pg/${r.pg_id}#reviews`}>{r.pg_name}</Link></td>
+                <td data-l="Stars"><Stars value={r.stars} size={14} /></td>
+                <td data-l="Name"><b>{r.name}</b></td>
+                <td data-l="Review" style={{ maxWidth: 360, whiteSpace: "pre-line" }}>{r.comment}</td>
+                <td data-l="Posted"><TimeAgo iso={r.created_at} /></td>
+                <td data-l="Action">
+                  <form action={adminDeleteReview}>
+                    <input type="hidden" name="review" value={r.id} />
+                    <ConfirmButton message={`Delete ${r.name}'s ${r.stars}-star review of ${r.pg_name}? This can't be undone.`}>Delete</ConfirmButton>
+                  </form>
+                </td>
+              </tr>
+            ))}
+            {!reviews.length && <tr><td colSpan={6} className="empty">No reviews yet.</td></tr>}
           </tbody>
         </table>
       </div>

@@ -332,3 +332,24 @@ table.tbl th { font-size: 13px; color: var(--muted); font-weight: 600; }
   .card.scroll { overflow: visible; }
   .admin-table .actions { margin-top: 4px; }
 }
+
+/* ---------- Reviews ---------- */
+.stars { position: relative; display: inline-block; line-height: 1; letter-spacing: 1px; white-space: nowrap; vertical-align: -1px; }
+.stars-bg { color: light-dark(#d9dbe8, #3a3d5c); }
+.stars-fg { position: absolute; inset: 0 auto 0 0; overflow: hidden; color: #f5a623; }
+.rating-line { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--ink); text-decoration: none; }
+.card.pg .rating-line { margin: 2px 0 4px; }
+.review { border-top: 1px solid var(--line); padding-top: 12px; }
+.review .row { gap: 8px; }
+.review time, .review .row > :last-child { font-size: 13px; color: var(--muted); }
+.review-form { border-top: 1px solid var(--line); padding-top: 14px; }
+.star-input { border: 0; padding: 0; margin: 0; }
+.star-input legend { padding: 0; margin-bottom: 4px; }
+.star-input label { position: relative; cursor: pointer; font-size: 34px; line-height: 1; color: light-dark(#d9dbe8, #3a3d5c); padding: 2px; min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.star-input label.on { color: #f5a623; }
+.star-input input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.star-input input:focus-visible + span { outline: 3px solid var(--field); outline-offset: 2px; border-radius: 6px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.check { display: flex; gap: 10px; align-items: center; font-weight: 600; min-height: 44px; }
+.check input { width: 22px; height: 22px; accent-color: var(--field); }

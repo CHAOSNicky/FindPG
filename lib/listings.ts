@@ -2,6 +2,7 @@ import "server-only";
 import { db, publicUrl } from "./db";
 import { STALE_DAYS, areaName } from "./constants";
 import type { Listing, Vacancy } from "./types";
+import { ratingsFor } from "./reviews";
 
 export const PG_COLUMNS =
   "id,manager_id,name,area,gender,address,landmark,phone,whatsapp,food,deposit,amenities,about,lat,lng,photos,free_until,paid_until,hidden,vacancy_updated_at,created_at,updated_at";
@@ -97,8 +98,9 @@ export async function liveListings(): Promise<Listing[]> {
   if (error) throw error;
   // Free or paid check done here rather than in the query, so it doesn't depend on filter syntax.
   const rows = ((data ?? []) as PgRow[]).filter((r) => isLive(statusOf(r, now)));
-  const vac = await vacanciesFor(rows.map((r) => r.id));
-  return rows.map((r) => toListing(r, vac.get(r.id) ?? []));
+  const ids = rows.map((r) => r.id);
+  const [vac, ratings] = await Promise.all([vacanciesFor(ids), ratingsFor(ids)]);
+  return rows.map((r) => ({ ...toListing(r, vac.get(r.id) ?? []), rating: ratings.get(r.id) }));
 }
 
 export async function pgById(id: string): Promise<PgRow | null> {

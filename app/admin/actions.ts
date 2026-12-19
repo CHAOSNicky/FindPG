@@ -147,6 +147,16 @@ export async function adminDeleteManager(f: FormData) {
   refresh();
 }
 
+export async function adminDeleteReview(f: FormData) {
+  await requireAdmin();
+  const id = f.get("review");
+  if (!isUuid(id)) return;
+  const { data } = await db().from("reviews").select("pg_id").eq("id", id).maybeSingle();
+  await db().from("reviews").delete().eq("id", id);
+  if (data?.pg_id) revalidatePath(`/pg/${data.pg_id}`);
+  refresh();
+}
+
 export async function uploadQr(_: FormState, f: FormData): Promise<FormState> {
   await requireAdmin();
   const img = await readImage(f.get("qr"));

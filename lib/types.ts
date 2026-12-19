@@ -25,4 +25,5 @@ export type Listing = {
   photos: string[]; // public URLs
   vacancy_updated_at: string;
   vacancies: Vacancy[];
+  rating?: { avg: number; count: number };
 };

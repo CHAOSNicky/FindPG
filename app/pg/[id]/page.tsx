@@ -9,6 +9,10 @@ import Gallery from "@/components/Gallery";
 import TimeAgo from "@/components/TimeAgo";
 import AutoRefresh from "@/components/AutoRefresh";
 import { ContactButtons, TrackView } from "@/components/Contact";
+import Stars from "@/components/Stars";
+import ReviewForm from "@/components/ReviewForm";
+import { reviewsFor, formToken } from "@/lib/reviews";
+import { env } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 
@@ -22,8 +26,8 @@ async function load(id: string) {
     const me = await currentManager();
     if (!(me && me.id === pg.manager_id) && !(await isAdmin())) return null;
   }
-  const vac = await vacanciesFor([pg.id]);
-  return { listing: toListing(pg, vac.get(pg.id) ?? []), live };
+  const [vac, reviews] = await Promise.all([vacanciesFor([pg.id]), reviewsFor(pg.id)]);
+  return { listing: toListing(pg, vac.get(pg.id) ?? []), live, reviews };
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
@@ -36,7 +40,9 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 export default async function PgPage({ params }: { params: Promise<{ id: string }> }) {
   const data = await load((await params).id);
   if (!data) notFound();
-  const { listing: p, live } = data;
+  const { listing: p, live, reviews } = data;
+  const token = live && reviews.ready ? await formToken(p.id) : "";
+  const turnstile = env.turnstile();
   const beds = p.vacancies.reduce((a, v) => a + v.beds_free, 0);
   const stale = isStale(p.vacancy_updated_at);
   const fresh = Date.now() - new Date(p.vacancy_updated_at).getTime() < 86400000;
@@ -95,8 +101,7 @@ export default async function PgPage({ params }: { params: Promise<{ id: string 
             <p className="tiny muted">FindPG lists PGs but doesn't visit them. Check the room and agreement in person before you pay anything.</p>
           </div>
 
-          {(p.about || p.amenities.length > 0) && (
-            <div className="g-more stack">
+          <div className="g-more stack">
               {p.about && <div className="card pad"><h2 style={{ fontSize: 18 }}>About</h2><p style={{ marginTop: 8, whiteSpace: "pre-line" }}>{p.about}</p></div>}
               {p.amenities.length > 0 && (
                 <div className="card pad">
@@ -104,8 +109,31 @@ export default async function PgPage({ params }: { params: Promise<{ id: string 
                   <div className="beds" style={{ marginTop: 10 }}>{p.amenities.map((a) => <span key={a} className="bed">{a}</span>)}</div>
                 </div>
               )}
-            </div>
-          )}
+              {reviews.ready && (
+                <section id="reviews" className="card pad stack">
+                  <div className="row between" style={{ alignItems: "baseline" }}>
+                    <h2 style={{ fontSize: 18 }}>Reviews</h2>
+                    {reviews.rating.count > 0 && (
+                      <span className="rating-line"><Stars value={reviews.rating.avg} /> <b>{reviews.rating.avg.toFixed(1)}</b>
+                        <span className="muted">({reviews.rating.count} review{reviews.rating.count === 1 ? "" : "s"})</span></span>
+                    )}
+                  </div>
+                  {reviews.list.length === 0 && <p className="muted small">No reviews yet. Stayed here? Be the first to write one.</p>}
+                  {reviews.list.map((r) => (
+                    <article key={r.id} className="review">
+                      <div className="row between">
+                        <b>{r.name}</b>
+                        <TimeAgo iso={r.created_at} />
+                      </div>
+                      <Stars value={r.stars} size={15} />
+                      <p style={{ whiteSpace: "pre-line", marginTop: 4 }}>{r.comment}</p>
+                    </article>
+                  ))}
+                  {reviews.rating.count > reviews.list.length && <p className="tiny muted">Showing the newest {reviews.list.length} of {reviews.rating.count} reviews.</p>}
+                  {live && <ReviewForm pgId={p.id} token={token} turnstileSiteKey={turnstile?.site} />}
+                </section>
+              )}
+          </div>
         </div>
         <div className="bar-space" aria-hidden="true" />
       </div>

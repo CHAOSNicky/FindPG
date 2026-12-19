@@ -92,6 +92,16 @@ Every push to the `main` branch redeploys the site on Vercel by itself. Environm
 - **Adding a new area later:** add it to `AREAS` in `lib/constants.ts` with its map point, and push.
 - **Changing the 7-day "out of date" rule:** `STALE_DAYS` in `lib/constants.ts`.
 
+## Reviews
+
+Anyone can review a PG on its page: a name, 1 to 5 stars and a comment, with no account. Reviews go live at once and only the admin can delete them (on `/admin`, under Reviews). PG cards show the average stars and how many reviews there are.
+
+Spam guards: one review per phone or browser every 24 hours, at most 3 a day from one internet connection, an "I'm not a robot" check, a hidden trap field for bots, a minimum time on the page, and no links in reviews.
+
+**If your database was set up before reviews existed**, run `supabase/reviews.sql` once in Supabase > SQL Editor. Until then the site works but hides the review section.
+
+**Stronger robot check (optional):** create a free Cloudflare Turnstile widget for `find-pgs.vercel.app`, then add `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` in Vercel and redeploy. Without them the form shows FindPG's own "I'm not a robot" tick box.
+
 ## Run it on your own computer
 
 ```bash
