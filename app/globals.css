@@ -161,12 +161,16 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px
 .counter span { font-size: 13px; opacity: .9; }
 
 /* ---------- Home: results ---------- */
-.ticker { margin-bottom: 16px; padding: 0 14px; background: var(--soft); border: 0; }
-.tickrow { display: flex; gap: 10px; align-items: center; overflow-x: auto; padding: 10px 0; scrollbar-width: none; }
+.ticker { margin-bottom: 16px; padding: 0 14px; background: var(--soft); border: 0; display: flex; align-items: center; gap: 10px; }
+.tickrow { display: flex; gap: 10px; align-items: center; overflow-x: auto; padding: 10px 0; scrollbar-width: none; min-width: 0; flex: 1; }
 .tickrow::-webkit-scrollbar { display: none; }
-.ticker .label { font-weight: 800; font-size: 13px; white-space: nowrap; display: flex; gap: 8px; align-items: center; }
-.tick { white-space: nowrap; font-size: 14px; display: inline-flex; align-items: center; gap: .3em; min-height: 38px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; text-decoration: none; color: var(--ink); }
+.ticker .label { font-weight: 800; font-size: 13px; white-space: nowrap; display: flex; gap: 8px; align-items: center; flex: none; }
+/* Each update keeps its full width (no squashing), so name, count and time never overlap; the row scrolls sideways. */
+.tick { flex: none; max-width: min(86vw, 420px); white-space: nowrap; font-size: 14px; display: inline-flex; align-items: center; gap: .4em; min-height: 38px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; text-decoration: none; color: var(--ink); }
 .tick b { color: var(--ok); }
+.tick-name { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.tick-name::after { content: ":"; }
+.tick-meta { flex: none; }
 .filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 18px; }
 .chip { border: 2px solid var(--line); background: var(--card); border-radius: 999px; padding: 8px 16px; min-height: 44px; font-weight: 600; font-size: 15px; }
 .chip[aria-pressed=true] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
@@ -368,7 +372,9 @@ table.tbl th { font-size: 13px; color: var(--muted); font-weight: 600; }
 .free-line { background: var(--ok-bg); color: var(--ok); border-radius: 10px; padding: 10px 12px; }
 
 /* Hero line shown instead of totals while there are only a few PGs */
-.owner-line { margin-top: 18px; display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,.14); border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 500; }
+.owner-line { margin-top: 18px; display: inline-flex; align-items: flex-start; gap: 8px; background: rgba(255,255,255,.14); border-radius: 18px; padding: 8px 14px; font-size: 14px; font-weight: 500; line-height: 1.45; max-width: 100%; }
+.owner-line .live-dot { flex: none; margin-top: .45em; }
+.owner-line time { white-space: nowrap; }
 
 /* Waitlist in empty results */
 .empty .waitlist { color: var(--ink); max-width: 520px; margin: 6px auto 0; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
@@ -403,3 +409,9 @@ table.tbl th { font-size: 13px; color: var(--muted); font-weight: 600; }
 .guide-list { list-style: none; padding-left: 0 !important; }
 .guide-list li { padding: 10px 0; border-bottom: 1px solid var(--line); }
 .foot-links a { white-space: nowrap; }
+
+/* Phones: the "Latest updates" label sits above the row of updates instead of beside it. */
+@media (max-width: 640px) {
+  .ticker { flex-direction: column; align-items: stretch; gap: 0; padding-top: 10px; }
+  .tickrow { padding-top: 8px; }
+}

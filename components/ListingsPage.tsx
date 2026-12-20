@@ -54,11 +54,12 @@ export default async function ListingsPage({ main, place }: { main?: string; pla
         stats={{ totalBeds, withBeds, today, area: place || main || REGION, showTotals: listings.length >= TOTALS_FROM, latest: here[0]?.vacancy_updated_at ?? listings[0]?.vacancy_updated_at ?? null }}
         ticker={latest.length > 0 && (
           <div className="ticker card" aria-label="Latest vacancy updates">
+            <span className="label"><span className="live-dot" aria-hidden="true" />Latest updates</span>
             <div className="tickrow">
-              <span className="label"><span className="live-dot" aria-hidden="true" />Latest updates</span>
               {latest.map((p) => (
                 <Link key={p.id} href={p.path} className="tick">
-                  {p.name}: <b>{beds(p)} free</b> · <TimeAgo iso={p.vacancy_updated_at} />
+                  <span className="tick-name">{p.name}</span>
+                  <span className="tick-meta"><b>{beds(p)} free</b> · <TimeAgo iso={p.vacancy_updated_at} /></span>
                 </Link>
               ))}
             </div>

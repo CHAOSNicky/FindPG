@@ -201,8 +201,8 @@ export default function Browse({ listings, serverNow, ticker, stats, waitToken, 
                 <div className="counter"><b>{stats.today}</b><span>updated today</span></div>
               </div>
             ) : (
-              <p className="owner-line"><span className="live-dot" aria-hidden="true" /> Free beds updated by PG owners
-                {stats.latest && <> · last update <TimeAgo iso={stats.latest} /></>}</p>
+              <p className="owner-line"><span className="live-dot" aria-hidden="true" />
+                <span>Free beds updated by PG owners{stats.latest && <> · last update <TimeAgo iso={stats.latest} /></>}</span></p>
             )}
           </div>
           <div className="art"><HeroArt /></div>
