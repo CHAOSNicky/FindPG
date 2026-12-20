@@ -4,6 +4,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { pgById, vacanciesFor, toListing, statusOf, isLive, isStale, liveSlugs } from "@/lib/listings";
 import { areaPath, spellKey } from "@/lib/areas";
 import ReportForm from "@/components/ReportForm";
+import Ads from "@/components/Ads";
 import { currentManager, isAdmin } from "@/lib/session";
 import { inr, isUuid, shortDate } from "@/lib/format";
 import { REFRESH_SECONDS, STALE_DAYS } from "@/lib/constants";
@@ -86,6 +87,8 @@ export default async function PgPage({ params }: { params: Promise<{ id: string 
   return (
     <>
       <AutoRefresh seconds={REFRESH_SECONDS} />
+      {/* Ads only on PG pages with enough of their own content: several photos or a real description. */}
+      {live && (p.photos.length >= 3 || p.about.length >= 150) && <Ads />}
       {live && <TrackView pg={p.id} />}
       <div className="wrap" style={{ marginTop: 18 }}>
         <div className="row" style={{ gap: 8 }}>

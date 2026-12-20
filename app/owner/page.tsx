@@ -13,7 +13,7 @@ import TimeAgo from "@/components/TimeAgo";
 import Submit from "@/components/Submit";
 import ConfirmButton from "@/components/ConfirmButton";
 
-export const metadata = { title: "Your dashboard" };
+export const metadata = { title: "Your dashboard", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 function StatusBadge({ pg }: { pg: PgRow }) {

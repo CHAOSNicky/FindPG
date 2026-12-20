@@ -9,7 +9,7 @@ import { formFrom } from "@/lib/pgform";
 import PgForm from "@/components/PgForm";
 import PhotoManager from "@/components/PhotoManager";
 
-export const metadata = { title: "Edit your PG" };
+export const metadata = { title: "Edit your PG", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 export default async function Page({ params, searchParams }: {

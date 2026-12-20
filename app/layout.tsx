@@ -9,6 +9,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   openGraph: { siteName: "FindPG", type: "website", locale: "en_IN" },
   twitter: { card: "summary_large_image" },
+  // Tells AdSense this site is ours on every page. The ad script itself loads only on content pages (components/Ads.tsx).
+  other: { "google-adsense-account": "ca-pub-5649455952174681" },
   title: { default: "FindPG: PGs in Bangalore with beds free right now", template: "%s · FindPG" },
   description: "Find a PG in Bangalore (Mahadevapura, Whitefield, Koramangala, HSR Layout, Electronic City and more) with beds free right now. Live vacancy updates from PG managers, with photos, rent and sharing type.",
 };
@@ -25,8 +27,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
         <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-        {/* Google AdSense. A plain script tag, not next/script, because AdSense doesn't support the data-nscript attribute next/script adds. */}
-        <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5649455952174681" crossOrigin="anonymous"></script>
       </head>
       <body>
         <header className="top">
@@ -37,6 +37,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </Link>
             <nav aria-label="Main">
               <Link href="/" className="hide-sm">Find a PG</Link>
+              <Link href="/guides" className="hide-sm">Guides</Link>
               <Link href={ownerHref} className="cta">PG owners</Link>
             </nav>
           </div>
@@ -50,10 +51,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <span aria-hidden="true">Find<span>PG</span></span>
             </Link>
             <span style={{ opacity: 0.9 }}>Live PG vacancies in Bangalore</span>
-            <span className="row" style={{ gap: 16 }}>
+            <nav className="row foot-links" style={{ gap: 16, flexWrap: "wrap" }} aria-label="Footer">
+              <Link href="/about">About</Link>
+              <Link href="/guides">Guides</Link>
               <Link href="/owner/signup">List your PG</Link>
+              <Link href="/contact">Contact</Link>
               <Link href="/privacy">Privacy policy</Link>
-            </span>
+              <Link href="/terms">Terms</Link>
+            </nav>
           </div>
         </footer>
       </body>

@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { currentManager } from "@/lib/session";
 import { LoginForm } from "@/components/OwnerForms";
 
-export const metadata = { title: "PG owner login" };
+export const metadata = { title: "PG owner login", robots: { index: false, follow: true } };
 export const dynamic = "force-dynamic";
 
 export default async function Page() {

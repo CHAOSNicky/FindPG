@@ -8,6 +8,9 @@ import { setupHint } from "@/lib/health";
 import { formToken } from "@/lib/reviews";
 import { inPlace } from "@/lib/match";
 import type { Listing } from "@/lib/types";
+import Ads, { ADS_MIN_LISTINGS } from "@/components/Ads";
+import { MAIN_AREAS, areaPath, nearestAreas } from "@/lib/areas";
+import { GUIDES } from "@/lib/guides";
 
 /** The home page and every area page: hero, filters and live listings. */
 export default async function ListingsPage({ main, place }: { main?: string; place?: string }) {
@@ -36,8 +39,10 @@ export default async function ListingsPage({ main, place }: { main?: string; pla
   const latest = here.filter((p) => beds(p) > 0 && !isStale(p.vacancy_updated_at, now)).slice(0, 10); // newest first
   const where = place ? `${place}, ${main}` : main || REGION;
 
+  const mainInfo = MAIN_AREAS.find((m) => m.name === main);
   return (
     <>
+      {here.length >= ADS_MIN_LISTINGS && <Ads />}
       <AutoRefresh seconds={REFRESH_SECONDS} />
       <Browse
         listings={listings}
@@ -60,6 +65,42 @@ export default async function ListingsPage({ main, place }: { main?: string; pla
           </div>
         )}
       />
+
+      <section className="band">
+        <div className="wrap info-cols">
+          <div>
+            <h2 style={{ fontSize: 20 }}>{main ? `Finding a PG in ${where}` : "How FindPG works"}</h2>
+            {main && mainInfo ? (
+              <>
+                <p className="muted" style={{ marginTop: 8 }}>
+                  {place
+                    ? `${place} is part of ${main}, in ${mainInfo.region.toLowerCase()} Bangalore. PGs here show the beds that are free today, updated by their owners, with rent for each sharing type.`
+                    : `${main} is in ${mainInfo.region.toLowerCase()} Bangalore. FindPG covers ${mainInfo.places.length} places in and around it, so you can narrow your search to the street or layout you want.`}
+                </p>
+                <p className="small" style={{ marginTop: 10 }}><b>Places in {main}:</b>{" "}
+                  {mainInfo.places.map((pl, i) => <span key={pl}>{i > 0 && ", "}<Link href={areaPath(main, pl)}>{pl}</Link></span>)}
+                </p>
+                <p className="small" style={{ marginTop: 8 }}><b>Nearby areas:</b>{" "}
+                  {nearestAreas(main).slice(0, 5).map((m, i) => <span key={m.name}>{i > 0 && ", "}<Link href={areaPath(m.name)}>{m.name}</Link></span>)}
+                </p>
+              </>
+            ) : (
+              <ul className="muted" style={{ marginTop: 8, paddingLeft: 18, display: "grid", gap: 6 }}>
+                <li>PG owners list their PG for free and tap + or − when a bed opens or fills, so you see what&apos;s free today, not months ago.</li>
+                <li>Every listing shows rent by sharing type, roommates, food, deposit and when the beds were last updated.</li>
+                <li>Call or WhatsApp the PG straight from its page. No broker, no fee, no sign-up.</li>
+                <li>No beds in your area yet? Leave your number and we&apos;ll message you when one opens.</li>
+              </ul>
+            )}
+          </div>
+          <div>
+            <h2 style={{ fontSize: 20 }}>Guides</h2>
+            <ul style={{ marginTop: 8, paddingLeft: 18, display: "grid", gap: 6 }}>
+              {GUIDES.map((g) => <li key={g.slug}><Link href={`/guides/${g.slug}`}>{g.title}</Link></li>)}
+            </ul>
+          </div>
+        </div>
+      </section>
 
       <section className="band owners">
         <div className="wrap">

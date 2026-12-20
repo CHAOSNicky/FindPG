@@ -4,7 +4,7 @@ import { blankForm } from "@/lib/pgform";
 import PgForm from "@/components/PgForm";
 import { hasDetails } from "@/lib/listings";
 
-export const metadata = { title: "Add your PG" };
+export const metadata = { title: "Add your PG", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 export default async function Page() {
