@@ -4,7 +4,7 @@ import Ads from "@/components/Ads";
 
 export const metadata = {
   title: "About FindPG",
-  description: "FindPG lists PGs in Bangalore with the beds that are actually free today, updated by PG owners. Free for owners and for people looking for a room.",
+  description: "FindPG lists PGs in Bangalore and Chennai with the beds that are actually free today, updated by PG owners. Free for owners and for people looking for a room.",
   alternates: { canonical: "/about" },
 };
 
@@ -14,7 +14,7 @@ export default function About() {
     <Ads />
     <Prose title="About FindPG">
       <p>
-        FindPG helps people in Bangalore find a PG with a bed that&apos;s actually free today. Most PG listings say
+        FindPG helps people in Bangalore and Chennai find a PG with a bed that&apos;s actually free today. Most PG listings say
         &ldquo;vacancy available&rdquo; for months, so people end up calling PG after PG to hear that every bed is taken.
         On FindPG, PG owners update their free beds themselves, room type by room type, and every listing shows when it
         was last updated.

@@ -1,12 +1,12 @@
 "use client";
 import { useActionState } from "react";
 import { joinWaitlist } from "@/app/waitlist/actions";
-import { AREA_GROUPS } from "@/lib/areas";
+import { DEFAULT_CITY, areaGroups } from "@/lib/areas";
 import Submit from "./Submit";
 import { SHARING } from "@/lib/constants";
 import { inr } from "@/lib/format";
 
-export default function WaitlistForm({ area, place, token }: { area: string; place: string; token: string }) {
+export default function WaitlistForm({ area, place, token, city = DEFAULT_CITY }: { area: string; place: string; token: string; city?: string }) {
   const [s, act] = useActionState(joinWaitlist, undefined);
   if (s?.ok) return <p className="msg ok" role="status">{s.ok}</p>;
   const where = place || area;
@@ -16,13 +16,14 @@ export default function WaitlistForm({ area, place, token }: { area: string; pla
       {s?.error && <p className="msg err" role="alert">{s.error}</p>}
       <input type="hidden" name="t" value={token} />
       <input type="hidden" name="place" value={place} />
+      <input type="hidden" name="city" value={city} />
       <label className="hp" aria-hidden="true">Website<input type="text" name="website" tabIndex={-1} autoComplete="off" /></label>
       <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
         {area ? <input type="hidden" name="area" value={area} /> : (
           <select name="area" aria-label="Area" required defaultValue="">
             <option value="" disabled>Pick an area</option>
-            {AREA_GROUPS.map((g) => (
-              <optgroup key={g.region} label={`${g.region} Bangalore`}>
+            {areaGroups(city).map((g) => (
+              <optgroup key={g.label} label={g.label}>
                 {g.areas.map((m) => <option key={m.name} value={m.name}>{m.name}</option>)}
               </optgroup>
             ))}

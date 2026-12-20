@@ -12,8 +12,12 @@ export type Vacancy = {
 export type Listing = {
   id: string;
   name: string;
+  /** The stored area value (place guessed from the address when only a main area was picked). */
   area: string;
+  city: string;
   mainArea: string;
+  /** Place inside the main area, or "" when the PG only has a main area. */
+  place: string;
   areaLabel: string;
   gender: string;
   address: string;

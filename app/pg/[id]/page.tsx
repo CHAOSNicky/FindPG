@@ -49,8 +49,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const beds = l.vacancies.reduce((a, v) => a + v.beds_free, 0);
   const rents = l.vacancies.map((v) => v.rent).filter((r) => r > 0);
   const from = rents.length ? ` from ${inr(Math.min(...rents))} a month` : "";
-  const title = `${l.name}, ${l.areaLabel}, Bangalore: ${beds > 0 ? `${beds} bed${beds === 1 ? "" : "s"} free` : "PG"}`;
-  const description = `${l.gender} PG in ${l.areaLabel}, Bangalore${from}. ${beds > 0 ? `${beds} bed${beds === 1 ? "" : "s"} free now.` : "Full right now."} See photos, rent and sharing, then call or WhatsApp the PG.`;
+  const title = `${l.name}, ${l.areaLabel}, ${l.city}: ${beds > 0 ? `${beds} bed${beds === 1 ? "" : "s"} free` : "PG"}`;
+  const description = `${l.gender} PG in ${l.areaLabel}, ${l.city}${from}. ${beds > 0 ? `${beds} bed${beds === 1 ? "" : "s"} free now.` : "Full right now."} See photos, rent and sharing, then call or WhatsApp the PG.`;
   return {
     title: { absolute: `${title} | FindPG` },
     description,
@@ -93,7 +93,7 @@ export default async function PgPage({ params }: { params: Promise<{ id: string 
       <div className="wrap" style={{ marginTop: 18 }}>
         <div className="row" style={{ gap: 8 }}>
           <Link href="/" className="btn ghost small">← All PGs</Link>
-          <Link href={areaPath(p.mainArea)} className="btn ghost small">PGs in {p.mainArea}</Link>
+          <Link href={areaPath(p.mainArea, undefined, p.city)} className="btn ghost small">PGs in {p.mainArea}</Link>
         </div>
         {!live && <p className="msg warn" style={{ marginTop: 10 }}>Preview: this PG is not shown to the public right now.</p>}
         <div className="pgpage" style={{ marginTop: 14 }}>

@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/site";
 import { liveListings } from "@/lib/listings";
-import { MAIN_AREAS, areaPath } from "@/lib/areas";
+import { CITIES, DEFAULT_CITY, areaPath, areasOf, cityHome } from "@/lib/areas";
 import { inPlace } from "@/lib/match";
 import { GUIDES } from "@/lib/guides";
 
@@ -20,13 +20,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/terms`, changeFrequency: "yearly", priority: 0.2 },
   ];
   try {
-    const pgs = await liveListings();
-    // Area and place pages only once a PG is listed there; empty ones are marked noindex.
-    for (const m of MAIN_AREAS)
-      if (pgs.some((p) => p.mainArea === m.name)) pages.push({ url: `${SITE_URL}${areaPath(m.name)}`, changeFrequency: "daily", priority: 0.9 });
-    for (const m of MAIN_AREAS)
-      for (const pl of m.places)
-        if (pgs.some((p) => inPlace(p, pl))) pages.push({ url: `${SITE_URL}${areaPath(m.name, pl)}`, changeFrequency: "daily", priority: 0.7 });
+    const all = await liveListings();
+    // City, area and place pages only once a PG is listed there; empty ones are marked noindex.
+    for (const city of CITIES) {
+      const pgs = all.filter((p) => p.city === city);
+      if (city !== DEFAULT_CITY && pgs.length) pages.push({ url: `${SITE_URL}${cityHome(city)}`, changeFrequency: "hourly", priority: 0.9 });
+      for (const m of areasOf(city))
+        if (pgs.some((p) => p.mainArea === m.name)) pages.push({ url: `${SITE_URL}${areaPath(m.name, undefined, city)}`, changeFrequency: "daily", priority: 0.9 });
+      for (const m of areasOf(city))
+        for (const pl of m.places)
+          if (pgs.some((p) => p.mainArea === m.name && inPlace(p, pl))) pages.push({ url: `${SITE_URL}${areaPath(m.name, pl, city)}`, changeFrequency: "daily", priority: 0.7 });
+    }
+    const pgs = all;
     for (const p of pgs) pages.push({ url: `${SITE_URL}${p.path}`, lastModified: p.vacancy_updated_at, changeFrequency: "daily", priority: 0.8 });
   } catch (err) {
     // If the database can't be reached, still serve the main pages.

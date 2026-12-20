@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { savePg } from "@/app/owner/actions";
 import { AMENITIES, FOOD, GENDERS, ROOMMATES, SHARING } from "@/lib/constants";
-import { MAIN_AREAS, AREA_GROUPS, mainAreaOf, placeOf } from "@/lib/areas";
+import { CITIES, areaGroups, areaId, areasOf, cityOf, findMain, mainAreaOf, placeOf } from "@/lib/areas";
 import Submit from "./Submit";
 import { MEALS, NOTICE, LOCK_IN, VISITORS, type PgDetails } from "@/lib/details";
 
@@ -34,9 +34,10 @@ export default function PgForm({ initial, detailsReady }: { initial: PgFormValue
   const [vac, setVac] = useState(initial.vacancies);
   const [loc, setLoc] = useState({ lat: initial.lat, lng: initial.lng });
   const [locMsg, setLocMsg] = useState("");
+  const [city, setCity] = useState(cityOf(initial.area));
   const [mainArea, setMainArea] = useState(mainAreaOf(initial.area));
   const [place, setPlace] = useState(placeOf(initial.area));
-  const places = MAIN_AREAS.find((m) => m.name === mainArea)?.places ?? [];
+  const places = findMain(city, mainArea)?.places ?? [];
 
   const setRow = (i: number, k: keyof PgFormValues["vacancies"][number], v: string) =>
     setVac((rows) => rows.map((r, n) => (n === i ? { ...r, [k]: v } : r)));
@@ -96,11 +97,16 @@ export default function PgForm({ initial, detailsReady }: { initial: PgFormValue
         <h2 style={{ fontSize: 18 }}>PG details</h2>
         <label className="field">PG name<input type="text" name="name" defaultValue={initial.name} required maxLength={80} /></label>
         <div className="grid2">
-          <input type="hidden" name="area" value={place || mainArea} />
+          <input type="hidden" name="area" value={areaId(city, mainArea, place)} />
+          <label className="field">City
+            <select value={city} onChange={(e) => { setCity(e.target.value); setMainArea(areasOf(e.target.value)[0].name); setPlace(""); }}>
+              {CITIES.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </label>
           <label className="field">Main area
             <select value={mainArea} onChange={(e) => { setMainArea(e.target.value); setPlace(""); }}>
-              {AREA_GROUPS.map((g) => (
-                <optgroup key={g.region} label={`${g.region} Bangalore`}>
+              {areaGroups(city).map((g) => (
+                <optgroup key={g.label} label={g.label}>
                   {g.areas.map((m) => <option key={m.name} value={m.name}>{m.name}</option>)}
                 </optgroup>
               ))}

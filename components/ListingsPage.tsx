@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { liveListings, isStale } from "@/lib/listings";
-import { REGION, REFRESH_SECONDS } from "@/lib/constants";
+import { REFRESH_SECONDS } from "@/lib/constants";
 import Browse, { TOTALS_FROM } from "@/components/Browse";
 import AutoRefresh from "@/components/AutoRefresh";
 import TimeAgo from "@/components/TimeAgo";
@@ -9,14 +9,14 @@ import { formToken } from "@/lib/reviews";
 import { inPlace } from "@/lib/match";
 import type { Listing } from "@/lib/types";
 import Ads, { ADS_MIN_LISTINGS } from "@/components/Ads";
-import { MAIN_AREAS, areaPath, nearestAreas } from "@/lib/areas";
+import { DEFAULT_CITY, areaPath, findMain, nearestAreas } from "@/lib/areas";
 import { GUIDES } from "@/lib/guides";
 
 /** The home page and every area page: hero, filters and live listings. */
-export default async function ListingsPage({ main, place }: { main?: string; place?: string }) {
+export default async function ListingsPage({ main, place, city = DEFAULT_CITY }: { main?: string; place?: string; city?: string }) {
   let listings: Listing[];
   try {
-    listings = await liveListings();
+    listings = (await liveListings()).filter((p) => p.city === city);
   } catch (err) {
     console.error("FindPG: could not load listings", err);
     return (
@@ -37,21 +37,24 @@ export default async function ListingsPage({ main, place }: { main?: string; pla
   const withBeds = here.filter((p) => beds(p) > 0).length;
   const today = here.filter((p) => now - new Date(p.vacancy_updated_at).getTime() < 86400000).length;
   const latest = here.filter((p) => beds(p) > 0 && !isStale(p.vacancy_updated_at, now)).slice(0, 10); // newest first
-  const where = place ? `${place}, ${main}` : main || REGION;
+  const where = place ? `${place}, ${main}` : main || city;
+  const bangalore = city === DEFAULT_CITY;
+  const hasPgs = (m: string, pl?: string) => listings.some((p) => p.mainArea === m && (!pl || inPlace(p, pl)));
 
-  const mainInfo = MAIN_AREAS.find((m) => m.name === main);
+  const mainInfo = main ? findMain(city, main) : undefined;
   return (
     <>
       {here.length >= ADS_MIN_LISTINGS && <Ads />}
       <AutoRefresh seconds={REFRESH_SECONDS} />
       <Browse
         listings={listings}
+        city={city}
         serverNow={now}
         waitToken={await formToken("waitlist")}
         initialMain={main}
         initialPlace={place}
         heading={main ? <h1>PGs in {where} with a bed <em>free right now</em></h1> : undefined}
-        stats={{ totalBeds, withBeds, today, area: place || main || REGION, showTotals: listings.length >= TOTALS_FROM, latest: here[0]?.vacancy_updated_at ?? listings[0]?.vacancy_updated_at ?? null }}
+        stats={{ totalBeds, withBeds, today, area: place || main || city, showTotals: listings.length >= TOTALS_FROM, latest: here[0]?.vacancy_updated_at ?? listings[0]?.vacancy_updated_at ?? null }}
         ticker={latest.length > 0 && (
           <div className="ticker card" aria-label="Latest vacancy updates">
             <span className="label"><span className="live-dot" aria-hidden="true" />Latest updates</span>
@@ -75,15 +78,23 @@ export default async function ListingsPage({ main, place }: { main?: string; pla
               <>
                 <p className="muted" style={{ marginTop: 8 }}>
                   {place
-                    ? `${place} is part of ${main}, in ${mainInfo.region.toLowerCase()} Bangalore. PGs here show the beds that are free today, updated by their owners, with rent for each sharing type.`
-                    : `${main} is in ${mainInfo.region.toLowerCase()} Bangalore. FindPG covers ${mainInfo.places.length} places in and around it, so you can narrow your search to the street or layout you want.`}
+                    ? `${place} is part of ${main}, in ${bangalore ? `${mainInfo.region.toLowerCase()} Bangalore` : city}. PGs here show the beds that are free today, updated by their owners, with rent for each sharing type.`
+                    : `${main} is in ${bangalore ? `${mainInfo.region.toLowerCase()} Bangalore` : city}. FindPG covers ${mainInfo.places.length} places in and around it, so you can narrow your search to the street or layout you want.`}
                 </p>
                 <p className="small" style={{ marginTop: 10 }}><b>Places in {main}:</b>{" "}
-                  {mainInfo.places.map((pl, i) => <span key={pl}>{i > 0 && ", "}<Link href={areaPath(main, pl)}>{pl}</Link></span>)}
+                  {mainInfo.places.map((pl, i) => (
+                    <span key={pl}>{i > 0 && ", "}{bangalore || hasPgs(main, pl) ? <Link href={areaPath(main, pl, city)}>{pl}</Link> : pl}</span>
+                  ))}
                 </p>
-                <p className="small" style={{ marginTop: 8 }}><b>Nearby areas:</b>{" "}
-                  {nearestAreas(main).slice(0, 5).map((m, i) => <span key={m.name}>{i > 0 && ", "}<Link href={areaPath(m.name)}>{m.name}</Link></span>)}
-                </p>
+                {(() => {
+                  // In Chennai, only areas that already have PGs are linked.
+                  const near = nearestAreas(main, city).filter((m) => bangalore || hasPgs(m.name)).slice(0, 5);
+                  return near.length > 0 && (
+                    <p className="small" style={{ marginTop: 8 }}><b>Nearby areas:</b>{" "}
+                      {near.map((m, i) => <span key={m.name}>{i > 0 && ", "}<Link href={areaPath(m.name, undefined, city)}>{m.name}</Link></span>)}
+                    </p>
+                  );
+                })()}
               </>
             ) : (
               <ul className="muted" style={{ marginTop: 8, paddingLeft: 18, display: "grid", gap: 6 }}>
@@ -106,7 +117,7 @@ export default async function ListingsPage({ main, place }: { main?: string; pla
       <section className="band owners">
         <div className="wrap">
           <div>
-            <h2>Run a PG in {main || REGION}? List it for FREE</h2>
+            <h2>Run a PG in {main || (bangalore ? "Bangalore or Chennai" : city)}? List it for FREE</h2>
             <p className="muted" style={{ marginTop: 10 }}>
               Add photos, keep your free beds up to date with one tap, and get calls and WhatsApp messages from people looking nearby.
             </p>

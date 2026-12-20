@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { mainLabel } from "@/lib/areas";
 import { requireAdmin } from "@/lib/session";
 import { db } from "@/lib/db";
 import { pgColumns, type PgRow, vacanciesFor, statusOf, isStale, statsFor, sumStats } from "@/lib/listings";
@@ -262,7 +263,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         <>
           <p className="small muted" style={{ marginBottom: 8 }}>
             People who asked for a WhatsApp message when a bed opens. Message them yourself, then tap Messaged.
-            {wait.byArea.size > 0 && <> Waiting now: {[...wait.byArea].sort((a, b) => b[1] - a[1]).map(([a, k]) => `${a} ${k}`).join(", ")}.</>}
+            {wait.byArea.size > 0 && <> Waiting now: {[...wait.byArea].sort((a, b) => b[1] - a[1]).map(([a, k]) => `${mainLabel(a)} ${k}`).join(", ")}.</>}
           </p>
           <div className="card scroll">
             <table className="tbl admin-table stackable">
@@ -270,7 +271,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
               <tbody>
                 {wait.rows.map((w) => (
                   <tr key={w.id}>
-                    <td data-l="Area"><b>{w.place ? `${w.place}, ${w.area}` : w.area}</b>
+                    <td data-l="Area"><b>{w.place ? `${w.place}, ${mainLabel(w.area)}` : mainLabel(w.area)}</b>
                       {(w.max_rent || w.sharing) && <div className="tiny muted">{[w.sharing && `${w.sharing} sharing`, w.max_rent && `up to ₹${w.max_rent.toLocaleString("en-IN")}`].filter(Boolean).join(", ")}</div>}</td>
                     <td data-l="Number"><a href={`https://wa.me/91${w.phone}`} target="_blank" rel="noopener noreferrer">{prettyPhone(w.phone)}</a></td>
                     <td data-l="Asked"><TimeAgo iso={w.created_at} /></td>

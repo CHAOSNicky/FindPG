@@ -9,7 +9,7 @@ import Stars from "./Stars";
 import TimeAgo from "./TimeAgo";
 import HeroArt from "./HeroArt";
 import { track } from "./Contact";
-import { MAIN_AREAS, AREA_GROUPS, areaPath, nearestAreas } from "@/lib/areas";
+import { CITIES, DEFAULT_CITY, areaGroups, areaPath, areasOf, cityHome, nearestAreas, resolveArea, type AreaLoc } from "@/lib/areas";
 import { inPlace, matchesGender, matchesText } from "@/lib/match";
 import WaitlistForm from "./WaitlistForm";
 import dynamic from "next/dynamic";
@@ -49,9 +49,12 @@ function minRent(p: Listing, share: string) {
 type Props = {
   listings: Listing[]; serverNow: number; ticker?: React.ReactNode; stats: HeroStats;
   waitToken: string; initialMain?: string; initialPlace?: string; heading?: React.ReactNode;
+  /** The city this page is about. Listings are already only this city's. */
+  city?: string;
 };
 
-export default function Browse({ listings, serverNow, ticker, stats, waitToken, initialMain = "", initialPlace = "", heading }: Props) {
+export default function Browse({ listings, serverNow, ticker, stats, waitToken, initialMain = "", initialPlace = "", heading, city = DEFAULT_CITY }: Props) {
+  const MAIN_AREAS = areasOf(city);
   const [q, setQ] = useState("");
   const [gender, setGender] = useState("");
   const [share, setShare] = useState("");
@@ -79,9 +82,9 @@ export default function Browse({ listings, serverNow, ticker, stats, waitToken, 
 
   // Keep the address bar on the area's own page, so the link can be shared.
   useEffect(() => {
-    const path = mainArea ? areaPath(mainArea, place || undefined) : "/";
+    const path = mainArea ? areaPath(mainArea, place || undefined, city) : cityHome(city);
     if (window.location.pathname !== path) window.history.replaceState(window.history.state, "", path);
-  }, [mainArea, place]);
+  }, [mainArea, place, city]);
 
   // Count what people look for (area, place or typed words) once they pause for a moment.
   const searchKey = `${mainArea}|${place}|${q.trim().toLowerCase()}`;
@@ -92,15 +95,15 @@ export default function Browse({ listings, serverNow, ticker, stats, waitToken, 
     const t = setTimeout(() => {
       if (sent.current === searchKey) return;
       sent.current = searchKey;
-      const body = JSON.stringify({ area: mainArea, place, q: q.trim(), empty: emptyNow.current });
+      const body = JSON.stringify({ city, area: mainArea, place, q: q.trim(), empty: emptyNow.current });
       try { navigator.sendBeacon?.("/api/search", new Blob([body], { type: "application/json" })); } catch { /* best-effort */ }
     }, 1500);
     return () => clearTimeout(t);
-  }, [searchKey, mainArea, place, q]);
+  }, [searchKey, mainArea, place, q, city]);
   // Area pages count once when opened, too.
   useEffect(() => {
     if (!initialMain) return;
-    const body = JSON.stringify({ area: initialMain, place: initialPlace, q: "", empty: !listings.some((p) => p.mainArea === initialMain && bedsFree(p) > 0 && (!initialPlace || inPlace(p, initialPlace))) });
+    const body = JSON.stringify({ city, area: initialMain, place: initialPlace, q: "", empty: !listings.some((p) => p.mainArea === initialMain && bedsFree(p) > 0 && (!initialPlace || inPlace(p, initialPlace))) });
     try { navigator.sendBeacon?.("/api/search", new Blob([body], { type: "application/json" })); } catch { /* best-effort */ }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -157,21 +160,43 @@ export default function Browse({ listings, serverNow, ticker, stats, waitToken, 
   // Counts only where there's something to count: "(0)" on 29 areas reads as an empty site.
   const n = (k: number) => (k > 0 ? ` (${k})` : "");
   const nearbyWithBeds = mainArea
-    ? nearestAreas(mainArea).filter((m) => listings.some((p) => p.mainArea === m.name && bedsFree(p) > 0)).slice(0, 3)
+    ? nearestAreas(mainArea, city).filter((m) => listings.some((p) => p.mainArea === m.name && bedsFree(p) > 0)).slice(0, 3)
     : [];
   const places = MAIN_AREAS.find((m) => m.name === mainArea)?.places ?? [];
 
   const filtering = !!(q || gender || share || maxRent || mainArea || extras.length || onlySaved);
 
+  // Empty Chennai areas stay out of the area list, so it never offers a place with nothing in it.
+  // Bangalore keeps every area, as before.
+  const hideEmpty = city !== DEFAULT_CITY;
+  const groups = areaGroups(city)
+    .map((g) => ({ ...g, areas: g.areas.filter((m) => !hideEmpty || m.name === mainArea || count((p) => p.mainArea === m.name) > 0) }))
+    .filter((g) => g.areas.length);
+  const placeOptions = places.filter((pl) => !hideEmpty || pl === place || count((p) => inPlace(p, pl)) > 0);
+
+  const goTo = (a: AreaLoc) => {
+    if (a.city === city) { setMainArea(a.main); setPlace(a.place); setQ(""); }
+    else window.location.assign(areaPath(a.main, a.place || undefined, a.city));
+  };
+  // A typed area or place name (or one of its other spellings) that names one spot, this city first.
+  const spotFor = (text: string, exactName: boolean): AreaLoc | undefined => {
+    const t = text.trim().toLowerCase();
+    let found = resolveArea(text);
+    if (exactName) found = found.filter((a) => (a.place || a.main).toLowerCase() === t);
+    const here = found.filter((a) => a.city === city);
+    const pick = here.length ? here : found;
+    return pick.length === 1 ? pick[0] : undefined;
+  };
+
   // Picking an area or place name from the suggestions sets the area filter instead of a text search.
   function onSearchInput(v: string) {
-    const t = v.trim().toLowerCase();
-    const main = MAIN_AREAS.find((m) => m.name.toLowerCase() === t);
-    const inMain = MAIN_AREAS.find((m) => m.places.some((pl) => pl.toLowerCase() === t));
-    if (main) { setMainArea(main.name); setPlace(""); setQ(""); return; }
-    if (inMain) { setMainArea(inMain.name); setPlace(inMain.places.find((pl) => pl.toLowerCase() === t) ?? ""); setQ(""); return; }
+    // Only this city's names jump straight to the area; another city's waits for Search.
+    const spot = spotFor(v, true);
+    if (spot && spot.city === city) { goTo(spot); return; }
     setQ(v);
   }
+  // On Search, other spellings count too: "Thuraipakkam" opens Thoraipakkam.
+  const otherCitySpot = q ? spotFor(q, false) : undefined;
 
   return (
     <>
@@ -179,15 +204,26 @@ export default function Browse({ listings, serverNow, ticker, stats, waitToken, 
         <div className="wrap">
           <div className="copy">
             <p className="kicker"><span className="live-dot" aria-hidden="true" /> Live vacancies · {stats.area}</p>
-            {heading ?? <h1>Find a PG in Bangalore with a bed <em>free right now</em></h1>}
+            {heading ?? <h1>Find a PG in {city === DEFAULT_CITY ? "Bangalore & Chennai" : city} with a bed <em>free right now</em></h1>}
             <p className="lead">PG managers update their free beds here as rooms open up. See photos, rent, sharing type and roommates, then call or WhatsApp the PG.</p>
-            <form className="search" role="search" onSubmit={(e) => { e.preventDefault(); document.getElementById("results")?.scrollIntoView({ behavior: "smooth" }); }}>
+            <nav className="city-pick" aria-label="City">
+              <span>City</span>
+              {CITIES.map((c) => (
+                <Link key={c} href={cityHome(c)} className="chip" aria-current={c === city ? "page" : undefined}>{c}</Link>
+              ))}
+            </nav>
+            <form className="search" role="search" onSubmit={(e) => {
+              e.preventDefault();
+              const spot = q ? spotFor(q, false) : undefined;
+              if (spot) goTo(spot);
+              document.getElementById("results")?.scrollIntoView({ behavior: "smooth" });
+            }}>
               <label className="sr" htmlFor="q">Search PGs</label>
               <input id="q" type="search" value={q} onChange={(e) => onSearchInput(e.target.value)} list="q-suggest"
                 placeholder="Search an area, landmark or PG name" autoComplete="off" />
               <datalist id="q-suggest">
                 {MAIN_AREAS.map((m) => <option key={m.name} value={m.name} />)}
-                {MAIN_AREAS.flatMap((m) => m.places.map((pl) => <option key={pl} value={pl}>{m.name}</option>))}
+                {MAIN_AREAS.flatMap((m) => m.places.filter((pl) => pl !== m.name).map((pl) => <option key={pl} value={pl}>{m.name}</option>))}
                 {listings.map((p) => <option key={p.id} value={p.name}>{p.areaLabel}</option>)}
               </datalist>
               <button type="button" className="btn ghost" onClick={nearMe}>Near me</button>
@@ -214,18 +250,18 @@ export default function Browse({ listings, serverNow, ticker, stats, waitToken, 
           {ticker}
 
           <div className="filters" role="group" aria-label="Filters">
-            <select aria-label="Main area" value={mainArea} onChange={(e) => { setMainArea(e.target.value); setPlace(""); }}>
+            {groups.length > 0 && <select aria-label="Main area" value={mainArea} onChange={(e) => { setMainArea(e.target.value); setPlace(""); }}>
               <option value="">All areas</option>
-              {AREA_GROUPS.map((g) => (
-                <optgroup key={g.region} label={`${g.region} Bangalore`}>
+              {groups.map((g) => (
+                <optgroup key={g.label} label={g.label}>
                   {g.areas.map((m) => <option key={m.name} value={m.name}>{m.name}{n(count((p) => p.mainArea === m.name))}</option>)}
                 </optgroup>
               ))}
-            </select>
+            </select>}
             {mainArea && (
               <select aria-label={`Place in ${mainArea}`} value={place} onChange={(e) => setPlace(e.target.value)}>
                 <option value="">All of {mainArea}</option>
-                {places.map((pl) => <option key={pl} value={pl}>{pl}{n(count((p) => inPlace(p, pl)))}</option>)}
+                {placeOptions.map((pl) => <option key={pl} value={pl}>{pl}{n(count((p) => inPlace(p, pl)))}</option>)}
               </select>
             )}
             <button type="button" className="chip" aria-pressed={!gender} onClick={() => setGender("")}>All</button>
@@ -278,8 +314,12 @@ export default function Browse({ listings, serverNow, ticker, stats, waitToken, 
                   ))}
                 </p>
               )}
+              {otherCitySpot && otherCitySpot.city !== city && (
+                <p><button type="button" className="btn ghost small" onClick={() => goTo(otherCitySpot)}>
+                  {otherCitySpot.place || otherCitySpot.main} is in {otherCitySpot.city}. See PGs there</button></p>
+              )}
               {filtering && !mainArea && <p><button type="button" className="btn ghost small" onClick={clearFilters}>Clear filters</button></p>}
-              <WaitlistForm key={`${mainArea}|${place}`} area={mainArea} place={place} token={waitToken} />
+              <WaitlistForm key={`${city}|${mainArea}|${place}`} city={city} area={mainArea} place={place} token={waitToken} />
             </div>
           )}
 
@@ -293,7 +333,7 @@ export default function Browse({ listings, serverNow, ticker, stats, waitToken, 
               {showFull && <div className="grid">{full.map((p) => <Card key={p.id} p={p} share="" me={me} now={now} saved={saved.includes(p.id)} onSave={toggleSave} />)}</div>}
               {showFull && available.length > 0 && (
                 <div className="empty stack" style={{ marginTop: 14 }}>
-                  <WaitlistForm key={`full|${mainArea}|${place}`} area={mainArea} place={place} token={waitToken} />
+                  <WaitlistForm key={`full|${city}|${mainArea}|${place}`} city={city} area={mainArea} place={place} token={waitToken} />
                 </div>
               )}
             </>

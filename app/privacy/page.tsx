@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { REGION } from "@/lib/constants";
+
 import { SITE_HOST, CONTACT_EMAIL } from "@/lib/site";
 
 export const metadata = { title: "Privacy policy", description: "How FindPG collects and uses information, including cookies used for ads.", alternates: { canonical: "/privacy" } };
@@ -15,7 +15,7 @@ export default function Privacy() {
         <p className="muted small">Last updated {UPDATED}</p>
 
         <p>
-          FindPG ({SITE_HOST}) lists PGs in {REGION} with their free beds, so people looking for a
+          FindPG ({SITE_HOST}) lists PGs in Bangalore and Chennai with their free beds, so people looking for a
           room can find one and contact the PG directly. This page explains what information FindPG collects, why, and the
           choices you have.
         </p>

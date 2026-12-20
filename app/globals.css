@@ -415,3 +415,9 @@ table.tbl th { font-size: 13px; color: var(--muted); font-weight: 600; }
   .ticker { flex-direction: column; align-items: stretch; gap: 0; padding-top: 10px; }
   .tickrow { padding-top: 8px; }
 }
+
+/* City picker above the search box */
+.city-pick { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0 12px; }
+.city-pick > span { font-size: 13px; font-weight: 600; opacity: 0.9; }
+.city-pick .chip { text-decoration: none; display: inline-flex; align-items: center; color: var(--ink); }
+.city-pick .chip[aria-current=page] { background: var(--ink); color: var(--bg); border-color: var(--ink); }

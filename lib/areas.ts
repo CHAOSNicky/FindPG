@@ -10,7 +10,15 @@
  * border of two areas; they're listed once, under the area people usually name.
  * To add a place or a main area, edit this list and push.
  */
-export type MainArea = { name: string; region: string; lat: number; lng: number; places: string[] };
+import { CHENNAI_AREAS, CHENNAI_ALIASES } from "./chennai";
+
+export type MainArea = {
+  name: string; region: string; lat: number; lng: number; places: string[];
+  /** Missing means Bangalore. */
+  city?: string;
+  /** Chennai only: 1, 2 or 3 from the places reference. */
+  priority?: number;
+};
 
 const E = "East", SE = "South-East", S = "South", C = "Central", NE = "North-East", N = "North", W = "West";
 
@@ -77,31 +85,67 @@ export const MAIN_AREAS: MainArea[] = [
 
 export const REGIONS = [E, SE, S, C, NE, N, W];
 
+// ---------------- Cities ----------------
+
+export const DEFAULT_CITY = "Bangalore";
+export const CITIES = ["Bangalore", "Chennai"] as const;
+export const isCity = (c: unknown): c is string => typeof c === "string" && (CITIES as readonly string[]).includes(c);
+
+/** All main areas of a city. */
+export const areasOf = (city: string): MainArea[] => (city === "Chennai" ? CHENNAI_AREAS : MAIN_AREAS);
+export const cityOfMain = (m: MainArea) => m.city ?? DEFAULT_CITY;
+export const findMain = (city: string, name: string) => areasOf(city).find((m) => m.name === name);
+
+/**
+ * Where a city's pages live. Bangalore keeps the addresses it always had (/, /pg-in-…);
+ * other cities get their name first (/chennai, /chennai/pg-in-…).
+ */
+export const cityHome = (city: string) => (city === DEFAULT_CITY ? "/" : `/${city.toLowerCase()}`);
+const cityPrefix = (city: string) => (city === DEFAULT_CITY ? "" : `/${city.toLowerCase()}`);
+
 export const DEFAULT_AREA = MAIN_AREAS[0].name;
-/** How the site names the whole region it covers. */
+/** How the site names the city a page is about when no city is given. */
 export const REGION = "Bangalore";
+/** Every city the site covers, for site-wide words. */
+export const ALL_CITIES_TEXT = "Bangalore & Chennai";
+
+// ---------------- What a PG's area column holds ----------------
+//
+// Bangalore PGs store the place name ("Singayyanapalya") or the main area name
+// ("Mahadevapura"), as they always have. Chennai PGs store the city, main area and
+// place, like "Chennai/Sholinganallur/Karapakkam" or "Chennai/Sholinganallur", because
+// in Chennai a place can share its main area's name.
 
 const placeToMain = new Map<string, string>();
 for (const m of MAIN_AREAS) for (const p of m.places) placeToMain.set(p, m.name);
 const mainNames = new Set(MAIN_AREAS.map((m) => m.name));
 
-export const isValidArea = (a: unknown): a is string => typeof a === "string" && (mainNames.has(a) || placeToMain.has(a));
+export type AreaLoc = { city: string; main: string; place: string };
 
-/** The main area a stored area belongs to. */
-export function mainAreaOf(area: string): string {
-  return mainNames.has(area) ? area : placeToMain.get(area) ?? DEFAULT_AREA;
+/** The stored value for a city, main area and (optional) place. */
+export function areaId(city: string, main: string, place?: string): string {
+  if (city === DEFAULT_CITY) return place || main;
+  return [city, main, place].filter(Boolean).join("/");
 }
 
-/** The place inside the main area, or "" when the PG only has a main area. */
-export function placeOf(area: string): string {
-  return placeToMain.has(area) ? area : "";
+/** The stored value for a main area on its own (also used in the waitlist and search counts). */
+export const mainId = (city: string, main: string) => areaId(city, main);
+
+/** City, main area and place of a stored value, or undefined if it isn't on the list. */
+export function locate(stored: unknown): AreaLoc | undefined {
+  if (typeof stored !== "string") return undefined;
+  if (stored.startsWith("Chennai/")) {
+    const [, main, place, extra] = stored.split("/");
+    const m = findMain("Chennai", main);
+    if (!m || extra !== undefined || (place !== undefined && !m.places.includes(place))) return undefined;
+    return { city: "Chennai", main, place: place ?? "" };
+  }
+  if (mainNames.has(stored)) return { city: DEFAULT_CITY, main: stored, place: "" };
+  const main = placeToMain.get(stored);
+  return main ? { city: DEFAULT_CITY, main, place: stored } : undefined;
 }
 
-/** "Singayyanapalya, Mahadevapura", or just "Mahadevapura". */
-export function areaLabel(area: string): string {
-  const place = placeOf(area);
-  return place ? `${place}, ${mainAreaOf(area)}` : mainAreaOf(area);
-}
+export const isValidArea = (a: unknown): a is string => !!locate(a);
 
 /** Older names for places that were renamed, so PGs saved with them keep their place. */
 const RENAMED: Record<string, string> = { Siddapura: "Siddapura (Whitefield)", Kempapura: "Kempapura (Bellandur)" };
@@ -112,8 +156,32 @@ export function areaName(area: string | null | undefined): string {
   return isValidArea(area) ? area : DEFAULT_AREA;
 }
 
-/** Main areas grouped by part of the city, for drop-down lists. */
-export const AREA_GROUPS = REGIONS.map((region) => ({ region, areas: MAIN_AREAS.filter((m) => m.region === region) }));
+const locOf = (stored: string): AreaLoc => locate(areaName(stored)) ?? { city: DEFAULT_CITY, main: DEFAULT_AREA, place: "" };
+
+/** The main area a stored area belongs to. */
+export const mainAreaOf = (stored: string): string => locOf(stored).main;
+/** The place inside the main area, or "" when the PG only has a main area. */
+export const placeOf = (stored: string): string => locOf(stored).place;
+/** The city a stored area is in. */
+export const cityOf = (stored: string): string => locOf(stored).city;
+
+/** "Singayyanapalya, Mahadevapura", or just "Mahadevapura". */
+export function areaLabel(stored: string): string {
+  const { main, place } = locOf(stored);
+  return place ? `${place}, ${main}` : main;
+}
+
+/** A stored main-area value, for the admin page: "Mahadevapura", or "Sholinganallur, Chennai". */
+export function mainLabel(id: string): string {
+  const loc = locate(id);
+  return loc && loc.city !== DEFAULT_CITY ? `${loc.main}, ${loc.city}` : id;
+}
+
+/** Main areas grouped for drop-down lists: by part of the city in Bangalore, in priority order in Chennai. */
+export function areaGroups(city: string): { label: string; areas: MainArea[] }[] {
+  if (city === "Chennai") return [{ label: "Chennai", areas: CHENNAI_AREAS }];
+  return REGIONS.map((region) => ({ label: `${region} Bangalore`, areas: MAIN_AREAS.filter((m) => m.region === region) }));
+}
 
 // ---------------- Spellings and web addresses ----------------
 
@@ -135,7 +203,7 @@ export function spellKey(s: string): string {
     .replace(/ah?(?=[^aeiou]|$)/g, "a");
 }
 
-/** Other names people use for a place, beyond spelling differences. */
+/** Other names people use for a Bangalore place, beyond spelling differences. */
 const ALIASES: Record<string, string[]> = {
   Singayyanapalya: ["Singayanapalya", "Singaiahnapalya", "Singayana Palya"],
   "Garudacharpalya": ["Garudacharapalya", "Garudachar Palya"],
@@ -148,9 +216,35 @@ const ALIASES: Record<string, string[]> = {
   Marathahalli: ["Marathalli"],
 };
 
-/** Every spelling key a place or main area is known by. */
-export function keysFor(name: string): string[] {
-  return [name, ...(ALIASES[name] ?? [])].map(spellKey);
+/** Every spelling key a place or main area is known by, in its city. Aliases are for search only. */
+export function keysFor(name: string, city: string = DEFAULT_CITY): string[] {
+  const aliases = (city === "Chennai" ? CHENNAI_ALIASES : ALIASES)[name] ?? [];
+  return [name, ...aliases].map(spellKey);
+}
+
+/**
+ * Spelling keys of a main area. In Chennai a main area can share its name with one of
+ * its places ("Sholinganallur"); the place's aliases (like ELCOT) belong to the place only.
+ */
+export function mainKeys(name: string, city: string = DEFAULT_CITY): string[] {
+  return city === "Chennai" ? [spellKey(name)] : keysFor(name, city);
+}
+
+/**
+ * Places and main areas a typed search names exactly, by name or alias, in any city:
+ * "Thuraipakkam" finds Thoraipakkam, "Chrompet" finds Chromepet.
+ */
+export function resolveArea(text: string): AreaLoc[] {
+  const k = spellKey(text);
+  if (k.length < 3) return [];
+  const out: AreaLoc[] = [];
+  for (const city of CITIES)
+    for (const m of areasOf(city)) {
+      if (mainKeys(m.name, city).includes(k)) out.push({ city, main: m.name, place: "" });
+      for (const pl of m.places) if (keysFor(pl, city).includes(k)) out.push({ city, main: m.name, place: pl });
+    }
+  // A place named like its main area ("Velachery" in Velachery) counts once, as the main area.
+  return out.filter((a, i) => !(a.place && a.place === a.main && out.some((b, j) => j !== i && b.city === a.city && b.main === a.main && !b.place)));
 }
 
 /** Lower-case words joined by hyphens, for web addresses. */
@@ -158,38 +252,39 @@ export function slugify(s: string): string {
   return s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
 }
 
-export const areaPath = (main: string, place?: string) =>
-  `/pg-in-${slugify(main)}${place ? `/${slugify(place)}` : ""}`;
+export const areaPath = (main: string, place?: string, city: string = DEFAULT_CITY) =>
+  `${cityPrefix(city)}/pg-in-${slugify(main)}${place ? `/${slugify(place)}` : ""}`;
 
-export function mainAreaBySlug(slug: string): MainArea | undefined {
+export function mainAreaBySlug(slug: string, city: string = DEFAULT_CITY): MainArea | undefined {
   if (!slug.startsWith("pg-in-")) return undefined;
   const s = slug.slice(6);
-  return MAIN_AREAS.find((m) => slugify(m.name) === s);
+  return areasOf(city).find((m) => slugify(m.name) === s);
 }
 
 export function placeBySlug(main: MainArea, slug: string): string | undefined {
   return main.places.find((p) => slugify(p) === slug);
 }
 
-/** Main areas nearest to this one, closest first. */
-export function nearestAreas(name: string): MainArea[] {
-  const m = MAIN_AREAS.find((x) => x.name === name);
-  if (!m) return MAIN_AREAS;
+/** Main areas of the same city nearest to this one, closest first. */
+export function nearestAreas(name: string, city: string = DEFAULT_CITY): MainArea[] {
+  const all = areasOf(city);
+  const m = all.find((x) => x.name === name);
+  if (!m) return all;
   const d = (x: MainArea) => (x.lat - m.lat) ** 2 + ((x.lng - m.lng) * Math.cos((m.lat * Math.PI) / 180)) ** 2;
-  return MAIN_AREAS.filter((x) => x.name !== name).sort((a, b) => d(a) - d(b));
+  return all.filter((x) => x.name !== name).sort((a, b) => d(a) - d(b));
 }
 
 /**
  * For a PG saved as "somewhere else in" a main area, the place its name,
  * address or landmark mentions, in any spelling. Undefined if none does.
  */
-export function guessPlace(main: string, texts: string[]): string | undefined {
-  const m = MAIN_AREAS.find((x) => x.name === main);
+export function guessPlace(main: string, texts: string[], city: string = DEFAULT_CITY): string | undefined {
+  const m = findMain(city, main);
   if (!m) return undefined;
   const hay = texts.map(spellKey).join("|");
   let best: { place: string; len: number } | undefined;
   for (const place of m.places)
-    for (const k of keysFor(place))
+    for (const k of keysFor(place, city))
       if (k.length >= 4 && hay.includes(k) && (!best || k.length > best.len)) best = { place, len: k.length };
   return best?.place;
 }

@@ -1,7 +1,7 @@
 import "server-only";
 import { db, publicUrl } from "./db";
 import { STALE_DAYS, areaName } from "./constants";
-import { mainAreaOf, areaLabel, slugify, guessPlace } from "./areas";
+import { mainAreaOf, slugify, guessPlace, locate, areaId } from "./areas";
 import type { Listing, Vacancy } from "./types";
 import { cleanDetails } from "./details";
 import { ratingsFor } from "./reviews";
@@ -69,15 +69,18 @@ export function isStale(vacancyUpdatedAt: string, now = Date.now()) {
 
 export function toListing(pg: PgRow, vacancies: Vacancy[]): Listing {
   const saved = areaName(pg.area);
+  const loc = locate(saved)!;
   // An owner who picked "somewhere else in Mahadevapura" but wrote "Near Singgayanapalya Metro"
   // is shown under Singayyanapalya. Nothing is changed in the database.
-  const area = mainAreaOf(saved) === saved ? guessPlace(saved, [pg.name, pg.address, pg.landmark]) ?? saved : saved;
+  const place = loc.place || (guessPlace(loc.main, [pg.name, pg.address, pg.landmark], loc.city) ?? "");
   return {
     id: pg.id,
     name: pg.name,
-    area,
-    mainArea: mainAreaOf(area),
-    areaLabel: areaLabel(area),
+    area: areaId(loc.city, loc.main, place),
+    city: loc.city,
+    mainArea: loc.main,
+    place,
+    areaLabel: place ? `${place}, ${loc.main}` : loc.main,
     gender: pg.gender,
     address: pg.address,
     landmark: pg.landmark,

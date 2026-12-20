@@ -11,8 +11,8 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
   // Tells AdSense this site is ours on every page. The ad script itself loads only on content pages (components/Ads.tsx).
   other: { "google-adsense-account": "ca-pub-5649455952174681" },
-  title: { default: "FindPG: PGs in Bangalore with beds free right now", template: "%s · FindPG" },
-  description: "Find a PG in Bangalore (Mahadevapura, Whitefield, Koramangala, HSR Layout, Electronic City and more) with beds free right now. Live vacancy updates from PG managers, with photos, rent and sharing type.",
+  title: { default: "FindPG: PGs in Bangalore & Chennai with beds free right now", template: "%s · FindPG" },
+  description: "Find a PG in Bangalore (Mahadevapura, Whitefield, Koramangala, HSR Layout, Electronic City and more) or Chennai (Sholinganallur, Velachery, Porur, Tambaram, Anna Nagar and more) with beds free right now. Live vacancy updates from PG managers, with photos, rent and sharing type.",
 };
 
 export const viewport: Viewport = { themeColor: "#3b3af0", width: "device-width", initialScale: 1, viewportFit: "cover" };
@@ -50,7 +50,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <img className="mark" src="/icon.png" alt="" width={34} height={34} />
               <span aria-hidden="true">Find<span>PG</span></span>
             </Link>
-            <span style={{ opacity: 0.9 }}>Live PG vacancies in Bangalore</span>
+            <span style={{ opacity: 0.9 }}>Live PG vacancies in Bangalore &amp; Chennai</span>
             <nav className="row foot-links" style={{ gap: 16, flexWrap: "wrap" }} aria-label="Footer">
               <Link href="/about">About</Link>
               <Link href="/guides">Guides</Link>

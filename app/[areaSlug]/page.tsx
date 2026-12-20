@@ -1,6 +1,6 @@
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import ListingsPage from "@/components/ListingsPage";
-import { mainAreaBySlug } from "@/lib/areas";
+import { areaPath, mainAreaBySlug } from "@/lib/areas";
 import { areaMetadata, livePgsIn } from "@/lib/areaMeta";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +14,13 @@ export async function generateMetadata({ params }: P) {
 
 /** /pg-in-mahadevapura */
 export default async function AreaPage({ params }: P) {
-  const main = mainAreaBySlug((await params).areaSlug);
-  if (!main) notFound();
+  const slug = (await params).areaSlug;
+  const main = mainAreaBySlug(slug);
+  if (!main) {
+    // /pg-in-sholinganallur is a Chennai area: send it to /chennai/pg-in-sholinganallur.
+    const chennai = mainAreaBySlug(slug, "Chennai");
+    if (chennai) permanentRedirect(areaPath(chennai.name, undefined, "Chennai"));
+    notFound();
+  }
   return <ListingsPage main={main.name} />;
 }

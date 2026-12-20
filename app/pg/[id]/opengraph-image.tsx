@@ -20,7 +20,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
     ? [`${beds} bed${beds === 1 ? "" : "s"} free`, ...(rents.length ? [`From ₹${Math.min(...rents).toLocaleString("en-IN")}`] : []), p.gender]
     : ["Full right now", p.gender];
   return ogImage({
-    kicker: `${p.areaLabel}, Bangalore`,
+    kicker: `${p.areaLabel}, ${p.city}`,
     title: p.name,
     line: open.length ? open.map((v) => `${v.sharing} sharing`).join(" · ") : "Call or WhatsApp to ask about the next free bed",
     chips,

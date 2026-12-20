@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "./db";
 import { istDay } from "./format";
+import { mainLabel } from "./areas";
 
 /** Counts one search (an area, place or typed search the visitor settled on). Best-effort. */
 export async function countSearch(area: string, place: string, query: string, empty: boolean) {
@@ -20,7 +21,7 @@ export async function demand(): Promise<{ ready: boolean; areas: DemandRow[]; qu
     r.searches += s; r.empty += e; m.set(key, r);
   };
   for (const r of data ?? []) {
-    if (r.area) add(areas, r.place ? `${r.place}, ${r.area}` : r.area, r.searches, r.empty);
+    if (r.area) add(areas, r.place ? `${r.place}, ${mainLabel(r.area)}` : mainLabel(r.area), r.searches, r.empty);
     if (r.query) add(queries, r.query, r.searches, r.empty);
   }
   const sort = (m: Map<string, DemandRow>) => [...m.values()].sort((a, b) => b.searches - a.searches).slice(0, 40);

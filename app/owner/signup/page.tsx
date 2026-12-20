@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { mainLabel } from "@/lib/areas";
 import { redirect } from "next/navigation";
 import { currentManager } from "@/lib/session";
 import { SignupForm } from "@/components/OwnerForms";
@@ -67,7 +68,7 @@ export default async function Page() {
         {(pr.leads >= 10 || pr.waiting >= 5) && (
           <p className="small">
             {pr.leads >= 10 && <><b>{pr.leads}</b> calls and WhatsApp messages went to PGs on FindPG this month. </>}
-            {pr.waiting >= 5 && pr.top && <><b>{pr.waiting}</b> people are waiting for a bed, {pr.top[1]} of them in {pr.top[0]}.</>}
+            {pr.waiting >= 5 && pr.top && <><b>{pr.waiting}</b> people are waiting for a bed, {pr.top[1]} of them in {mainLabel(pr.top[0])}.</>}
           </p>
         )}
         {pr.example && (

@@ -1,6 +1,6 @@
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import ListingsPage from "@/components/ListingsPage";
-import { mainAreaBySlug, placeBySlug } from "@/lib/areas";
+import { areaPath, mainAreaBySlug, placeBySlug } from "@/lib/areas";
 import { areaMetadata, livePgsIn } from "@/lib/areaMeta";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +22,12 @@ export async function generateMetadata({ params }: P) {
 /** /pg-in-mahadevapura/singayyanapalya */
 export default async function PlacePage({ params }: P) {
   const f = await find(params);
-  if (!f) notFound();
+  if (!f) {
+    const { areaSlug, placeSlug } = await params;
+    const main = mainAreaBySlug(areaSlug, "Chennai");
+    const place = main && placeBySlug(main, placeSlug);
+    if (main && place) permanentRedirect(areaPath(main.name, place, "Chennai"));
+    notFound();
+  }
   return <ListingsPage main={f.main.name} place={f.place} />;
 }
