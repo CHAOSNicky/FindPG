@@ -11,7 +11,7 @@ export const metadata = {
 export default function Contact() {
   return (
     <Prose title="Contact FindPG">
-      <p>Email <a href={`mailto:${CONTACT_EMAIL}`}><b>{CONTACT_EMAIL}</b></a>. We usually reply within a day.</p>
+      <p>Email <a href={`mailto:${CONTACT_EMAIL}`}><b>{CONTACT_EMAIL}</b></a>.</p>
       <h2>What to write about</h2>
       <ul>
         <li><b>A listing that&apos;s wrong:</b> use &ldquo;Report this listing&rdquo; on the PG&apos;s page, or email us with the PG&apos;s name.</li>
