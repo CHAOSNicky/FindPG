@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { pingIndexNow } from "@/lib/indexnow";
 import { db } from "@/lib/db";
 import { isUuid } from "@/lib/format";
 import { pgForQuickToken } from "@/lib/quick";
@@ -22,6 +23,7 @@ export async function quickSaveBeds(_: FormState, f: FormData): Promise<FormStat
   }
   await db().from("pgs").update({ vacancy_updated_at: new Date().toISOString() }).eq("id", pg.id);
   await logBeds(pg.id, f.get("same") === "1" ? "same" : "quick");
+  if (f.get("same") !== "1") pingIndexNow({ pgId: pg.id });
   revalidatePath("/");
   revalidatePath("/owner");
   return { ok: f.get("same") === "1" ? "Thanks. Your free beds are confirmed for today." : "Saved. Your free beds are updated on FindPG." };

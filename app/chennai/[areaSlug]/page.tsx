@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import ListingsPage from "@/components/ListingsPage";
 import { mainAreaBySlug } from "@/lib/areas";
-import { areaMetadata, livePgsIn } from "@/lib/areaMeta";
+import { areaMetadata, areaStats } from "@/lib/areaMeta";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +9,7 @@ type P = { params: Promise<{ areaSlug: string }> };
 
 export async function generateMetadata({ params }: P) {
   const main = mainAreaBySlug((await params).areaSlug, "Chennai");
-  return main ? areaMetadata(main, undefined, await livePgsIn(main.name, undefined, "Chennai")) : { title: "Page not found" };
+  return main ? areaMetadata(main, undefined, await areaStats(main.name, undefined, "Chennai")) : { title: "Page not found" };
 }
 
 /** /chennai/pg-in-sholinganallur */

@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { pagesForPg, pingIndexNow } from "@/lib/indexnow";
 import { randomUUID } from "node:crypto";
 import { db, BUCKET } from "@/lib/db";
 import {
@@ -204,6 +205,7 @@ export async function savePg(_: FormState, f: FormData): Promise<FormState> {
   const { error: vErr } = await db().from("vacancies").insert(vac.map((v, i) => ({ ...v, pg_id: pgId, sort: i })));
   if (vErr) return { error: "Saved the PG, but the rooms didn't save. Try again." };
   await logBeds(pgId, "edit");
+  pingIndexNow({ pgId });
 
   revalidatePath("/");
   revalidatePath("/owner");
@@ -215,8 +217,10 @@ export async function deletePg(f: FormData) {
   const me = await requireManager();
   const pg = await ownPg(me, f.get("id"));
   if (!pg) return;
+  const gone = await pagesForPg(pg.id).catch(() => [] as string[]);
   if (pg.photos.length) await db().storage.from(BUCKET).remove(pg.photos);
   await db().from("pgs").delete().eq("id", pg.id).eq("manager_id", me.id);
+  pingIndexNow({ paths: gone });
   revalidatePath("/");
   redirect("/owner");
 }
@@ -235,6 +239,7 @@ export async function changeBeds(f: FormData) {
   await db().from("vacancies").update({ beds_free: beds }).eq("id", v.id);
   await db().from("pgs").update({ vacancy_updated_at: new Date().toISOString() }).eq("id", v.pg_id);
   await logBeds(v.pg_id, "change");
+  pingIndexNow({ pgId: v.pg_id });
   revalidatePath("/");
   revalidatePath("/owner");
 }
@@ -258,6 +263,7 @@ export async function markFull(f: FormData) {
   await db().from("vacancies").update({ beds_free: 0 }).eq("pg_id", pg.id);
   await db().from("pgs").update({ vacancy_updated_at: new Date().toISOString() }).eq("id", pg.id);
   await logBeds(pg.id, "full");
+  pingIndexNow({ pgId: pg.id });
   revalidatePath("/");
   revalidatePath("/owner");
 }

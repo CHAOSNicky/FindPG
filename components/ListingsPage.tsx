@@ -11,6 +11,8 @@ import type { Listing } from "@/lib/types";
 import Ads, { ADS_MIN_LISTINGS } from "@/components/Ads";
 import { DEFAULT_CITY, areaPath, findMain, nearestAreas } from "@/lib/areas";
 import { GUIDES } from "@/lib/guides";
+import { Breadcrumbs, JsonLd, ORG, WEBSITE, abs, breadcrumbLd, crumbsFor } from "@/lib/seo";
+import { areasOf } from "@/lib/areas";
 
 /** The home page and every area page: hero, filters and live listings. */
 export default async function ListingsPage({ main, place, city = DEFAULT_CITY }: { main?: string; place?: string; city?: string }) {
@@ -42,8 +44,20 @@ export default async function ListingsPage({ main, place, city = DEFAULT_CITY }:
   const hasPgs = (m: string, pl?: string) => listings.some((p) => p.mainArea === m && (!pl || inPlace(p, pl)));
 
   const mainInfo = main ? findMain(city, main) : undefined;
+  const crumbs = main || !bangalore ? crumbsFor(city, main, place) : null;
+  const withPgs = areasOf(city).filter((m) => hasPgs(m.name));
+  const ld: object[] = [];
+  if (!main && bangalore) ld.push(WEBSITE, ORG);
+  if (crumbs) ld.push(breadcrumbLd(crumbs));
+  if (here.length) ld.push({
+    "@type": "ItemList",
+    name: `PGs in ${where}`,
+    numberOfItems: here.length,
+    itemListElement: here.slice(0, 50).map((p, i) => ({ "@type": "ListItem", position: i + 1, url: abs(p.path), name: p.name })),
+  });
   return (
     <>
+      {ld.length > 0 && <JsonLd data={{ "@context": "https://schema.org", "@graph": ld }} />}
       {here.length >= ADS_MIN_LISTINGS && <Ads />}
       <AutoRefresh seconds={REFRESH_SECONDS} />
       <Browse
@@ -53,8 +67,9 @@ export default async function ListingsPage({ main, place, city = DEFAULT_CITY }:
         waitToken={await formToken("waitlist")}
         initialMain={main}
         initialPlace={place}
+        crumbs={crumbs && <Breadcrumbs crumbs={crumbs} light />}
         heading={main ? <h1>PGs in {where} with a bed <em>free right now</em></h1> : undefined}
-        stats={{ totalBeds, withBeds, today, area: place || main || city, showTotals: listings.length >= TOTALS_FROM, latest: here[0]?.vacancy_updated_at ?? listings[0]?.vacancy_updated_at ?? null }}
+        stats={{ totalBeds, withBeds, today, area: place || main || city, showTotals: listings.length >= TOTALS_FROM, latest: here[0]?.vacancy_updated_at ?? null }}
         ticker={latest.length > 0 && (
           <div className="ticker card" aria-label="Latest vacancy updates">
             <span className="label"><span className="live-dot" aria-hidden="true" />Latest updates</span>
@@ -82,13 +97,14 @@ export default async function ListingsPage({ main, place, city = DEFAULT_CITY }:
                     : `${main} is in ${bangalore ? `${mainInfo.region.toLowerCase()} Bangalore` : city}. FindPG covers ${mainInfo.places.length} places in and around it, so you can narrow your search to the street or layout you want.`}
                 </p>
                 <p className="small" style={{ marginTop: 10 }}><b>Places in {main}:</b>{" "}
+                  {/* Only places that already have PGs are links, so no link leads to an empty page. */}
                   {mainInfo.places.map((pl, i) => (
-                    <span key={pl}>{i > 0 && ", "}{bangalore || hasPgs(main, pl) ? <Link href={areaPath(main, pl, city)}>{pl}</Link> : pl}</span>
+                    <span key={pl}>{i > 0 && ", "}{hasPgs(main, pl) ? <Link href={areaPath(main, pl, city)}>{pl}</Link> : pl}</span>
                   ))}
                 </p>
                 {(() => {
-                  // In Chennai, only areas that already have PGs are linked.
-                  const near = nearestAreas(main, city).filter((m) => bangalore || hasPgs(m.name)).slice(0, 5);
+                  // Only nearby areas that already have PGs are linked.
+                  const near = nearestAreas(main, city).filter((m) => hasPgs(m.name)).slice(0, 5);
                   return near.length > 0 && (
                     <p className="small" style={{ marginTop: 8 }}><b>Nearby areas:</b>{" "}
                       {near.map((m, i) => <span key={m.name}>{i > 0 && ", "}<Link href={areaPath(m.name, undefined, city)}>{m.name}</Link></span>)}
@@ -97,12 +113,19 @@ export default async function ListingsPage({ main, place, city = DEFAULT_CITY }:
                 })()}
               </>
             ) : (
+              <>
+              {withPgs.length > 0 && (
+                <p className="small" style={{ marginTop: 8 }}><b>Areas with PGs listed in {city}:</b>{" "}
+                  {withPgs.map((m, i) => <span key={m.name}>{i > 0 && ", "}<Link href={areaPath(m.name, undefined, city)}>PGs in {m.name}</Link></span>)}
+                </p>
+              )}
               <ul className="muted" style={{ marginTop: 8, paddingLeft: 18, display: "grid", gap: 6 }}>
                 <li>PG owners list their PG for free and tap + or − when a bed opens or fills, so you see what&apos;s free today, not months ago.</li>
                 <li>Every listing shows rent by sharing type, roommates, food, deposit and when the beds were last updated.</li>
                 <li>Call or WhatsApp the PG straight from its page. No broker, no fee, no sign-up.</li>
                 <li>No beds in your area yet? Leave your number and we&apos;ll message you when one opens.</li>
               </ul>
+              </>
             )}
           </div>
           <div>

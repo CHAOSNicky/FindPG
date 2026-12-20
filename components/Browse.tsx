@@ -8,6 +8,7 @@ import { distanceKm, inr } from "@/lib/format";
 import Stars from "./Stars";
 import TimeAgo from "./TimeAgo";
 import HeroArt from "./HeroArt";
+import Photo from "./Photo";
 import { track } from "./Contact";
 import { CITIES, DEFAULT_CITY, areaGroups, areaPath, areasOf, cityHome, nearestAreas, resolveArea, type AreaLoc } from "@/lib/areas";
 import { inPlace, matchesGender, matchesText } from "@/lib/match";
@@ -51,9 +52,11 @@ type Props = {
   waitToken: string; initialMain?: string; initialPlace?: string; heading?: React.ReactNode;
   /** The city this page is about. Listings are already only this city's. */
   city?: string;
+  /** Breadcrumb trail shown above the heading on area pages. */
+  crumbs?: React.ReactNode;
 };
 
-export default function Browse({ listings, serverNow, ticker, stats, waitToken, initialMain = "", initialPlace = "", heading, city = DEFAULT_CITY }: Props) {
+export default function Browse({ listings, serverNow, ticker, stats, waitToken, initialMain = "", initialPlace = "", heading, city = DEFAULT_CITY, crumbs }: Props) {
   const MAIN_AREAS = areasOf(city);
   const [q, setQ] = useState("");
   const [gender, setGender] = useState("");
@@ -79,11 +82,16 @@ export default function Browse({ listings, serverNow, ticker, stats, waitToken, 
   const toggleExtra = (x: string) => setExtras((e) => (e.includes(x) ? e.filter((y) => y !== x) : [...e, x]));
   const [mainArea, setMainArea] = useState(initialMain);
   const [place, setPlace] = useState(initialPlace);
+  // A search sent from the "page not found" box arrives as ?q=…; the address then goes back to the clean page.
+  useEffect(() => {
+    const sent = new URLSearchParams(window.location.search).get("q")?.slice(0, 60).trim();
+    if (sent) setQ(sent);
+  }, []);
 
   // Keep the address bar on the area's own page, so the link can be shared.
   useEffect(() => {
     const path = mainArea ? areaPath(mainArea, place || undefined, city) : cityHome(city);
-    if (window.location.pathname !== path) window.history.replaceState(window.history.state, "", path);
+    if (window.location.pathname !== path || window.location.search) window.history.replaceState(window.history.state, "", path);
   }, [mainArea, place, city]);
 
   // Count what people look for (area, place or typed words) once they pause for a moment.
@@ -203,6 +211,7 @@ export default function Browse({ listings, serverNow, ticker, stats, waitToken, 
       <header className="hero">
         <div className="wrap">
           <div className="copy">
+            {crumbs}
             <p className="kicker"><span className="live-dot" aria-hidden="true" /> Live vacancies · {stats.area}</p>
             {heading ?? <h1>Find a PG in {city === DEFAULT_CITY ? "Bangalore & Chennai" : city} with a bed <em>free right now</em></h1>}
             <p className="lead">PG managers update their free beds here as rooms open up. See photos, rent, sharing type and roommates, then call or WhatsApp the PG.</p>
@@ -299,7 +308,7 @@ export default function Browse({ listings, serverNow, ticker, stats, waitToken, 
           {mapOn && available.length > 0 && <MapView listings={available} />}
 
           {available.length ? (
-            <div className="grid">{available.map((p) => <Card key={p.id} p={p} share={share} me={me} now={now} saved={saved.includes(p.id)} onSave={toggleSave} />)}</div>
+            <div className="grid">{available.map((p, i) => <Card key={p.id} p={p} first={i === 0} share={share} me={me} now={now} saved={saved.includes(p.id)} onSave={toggleSave} />)}</div>
           ) : (
             <div className="empty stack">
               {listings.length === 0 && !mainArea ? <p><b>We&apos;re adding PGs in {stats.area} right now.</b></p>
@@ -344,7 +353,7 @@ export default function Browse({ listings, serverNow, ticker, stats, waitToken, 
   );
 }
 
-function Card({ p, share, me, now, saved, onSave }: { p: Listing; share: string; me: Pt | null; now: number; saved: boolean; onSave: (id: string) => void }) {
+function Card({ p, share, me, now, saved, onSave, first = false }: { p: Listing; share: string; me: Pt | null; now: number; saved: boolean; onSave: (id: string) => void; first?: boolean }) {
   const rent = minRent(p, share);
   const beds = bedsFree(p);
   const stale = isStale(p, now);
@@ -355,7 +364,7 @@ function Card({ p, share, me, now, saved, onSave }: { p: Listing; share: string;
   return (
     <article className="card pg">
       <Link href={p.path} className="ph" tabIndex={-1} aria-hidden="true">
-        {p.photos[0] ? <img src={p.photos[0]} alt="" loading="lazy" /> : <span className="noimg">No photo yet</span>}
+        {p.photos[0] ? <Photo src={p.photos[0]} alt={`${p.name}, ${p.areaLabel}`} priority={first} sizes="(max-width: 700px) 92vw, (max-width: 1100px) 46vw, 360px" /> : <span className="noimg">No photo yet</span>}
         <span className={`tag g-${p.gender}`}>{p.gender}</span>
         {km !== null && <span className="dist">{km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`}</span>}
         {beds > 0 && <span className="freebeds"><span className="live-dot" />{beds} bed{beds === 1 ? "" : "s"} free</span>}

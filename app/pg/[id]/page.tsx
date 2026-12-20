@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
-import { pgById, vacanciesFor, toListing, statusOf, isLive, isStale, liveSlugs } from "@/lib/listings";
+import { pgById, vacanciesFor, toListing, statusOf, isLive, isStale, liveSlugs, liveListings } from "@/lib/listings";
+import { Breadcrumbs, JsonLd, abs, breadcrumbLd, crumbsFor } from "@/lib/seo";
+import type { Listing } from "@/lib/types";
 import { areaPath, spellKey } from "@/lib/areas";
 import ReportForm from "@/components/ReportForm";
 import Ads from "@/components/Ads";
@@ -47,16 +49,54 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   if (!data) return { title: "PG not found" };
   const l = data.listing;
   const beds = l.vacancies.reduce((a, v) => a + v.beds_free, 0);
-  const rents = l.vacancies.map((v) => v.rent).filter((r) => r > 0);
-  const from = rents.length ? ` from ${inr(Math.min(...rents))} a month` : "";
-  const title = `${l.name}, ${l.areaLabel}, ${l.city}: ${beds > 0 ? `${beds} bed${beds === 1 ? "" : "s"} free` : "PG"}`;
+  const min = fromRent(l);
+  const from = min ? ` from ${inr(min)} a month` : "";
+  // "SR Comforts, Singayyanapalya, Mahadevapura: ₹12,000 onwards, 6 beds free"; rent and beds only when known.
+  const title = `${l.name}, ${l.areaLabel}: ${[min ? `${inr(min)} onwards` : "", beds > 0 ? `${beds} bed${beds === 1 ? "" : "s"} free` : "full right now"].filter(Boolean).join(", ")}`;
   const description = `${l.gender} PG in ${l.areaLabel}, ${l.city}${from}. ${beds > 0 ? `${beds} bed${beds === 1 ? "" : "s"} free now.` : "Full right now."} See photos, rent and sharing, then call or WhatsApp the PG.`;
   return {
     title: { absolute: `${title} | FindPG` },
     description,
     alternates: { canonical: l.path },
+    // A hidden PG's preview is for its owner and the admin only.
+    robots: data.live ? undefined : { index: false, follow: false },
     openGraph: { title, description, url: l.path },
     twitter: { card: "summary_large_image", title, description },
+  };
+}
+
+/** Lowest rent with a bed free, or the lowest rent at all when the PG is full. */
+function fromRent(l: Listing): number | null {
+  const open = l.vacancies.filter((v) => v.beds_free > 0 && v.rent > 0).map((v) => v.rent);
+  const all = l.vacancies.filter((v) => v.rent > 0).map((v) => v.rent);
+  const list = open.length ? open : all;
+  return list.length ? Math.min(...list) : null;
+}
+
+const STATE: Record<string, string> = { Bangalore: "Karnataka", Chennai: "Tamil Nadu" };
+
+/** LodgingBusiness for search engines, from what the owner entered. Ratings only when real reviews exist. */
+function pgLd(p: Listing, rating: { avg: number; count: number }) {
+  const rents = p.vacancies.filter((v) => v.rent > 0).map((v) => v.rent);
+  return {
+    "@type": "LodgingBusiness",
+    "@id": `${abs(p.path)}#pg`,
+    name: p.name,
+    url: abs(p.path),
+    ...(p.photos.length ? { image: p.photos.slice(0, 6) } : {}),
+    ...(p.about ? { description: p.about.slice(0, 500) } : {}),
+    telephone: `+91${p.phone}`,
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: [p.address, p.landmark, p.place && p.place !== p.mainArea ? p.place : "", p.mainArea].filter(Boolean).join(", "),
+      addressLocality: p.city,
+      addressRegion: STATE[p.city],
+      addressCountry: "IN",
+    },
+    ...(p.lat != null && p.lng != null ? { geo: { "@type": "GeoCoordinates", latitude: p.lat, longitude: p.lng } } : {}),
+    ...(rents.length ? { priceRange: Math.min(...rents) === Math.max(...rents) ? `${inr(Math.min(...rents))} a month` : `${inr(Math.min(...rents))} to ${inr(Math.max(...rents))} a month`, currenciesAccepted: "INR" } : {}),
+    ...(p.amenities.length ? { amenityFeature: p.amenities.map((a) => ({ "@type": "LocationFeatureSpecification", name: a, value: true })) } : {}),
+    ...(rating.count > 0 ? { aggregateRating: { "@type": "AggregateRating", ratingValue: Number(rating.avg.toFixed(1)), reviewCount: rating.count, bestRating: 5, worstRating: 1 } } : {}),
   };
 }
 
@@ -82,6 +122,10 @@ export default async function PgPage({ params }: { params: Promise<{ id: string 
   const beds = p.vacancies.reduce((a, v) => a + v.beds_free, 0);
   const stale = isStale(p.vacancy_updated_at);
   const fresh = Date.now() - new Date(p.vacancy_updated_at).getTime() < 86400000;
+  const crumbs = crumbsFor(p.city, p.mainArea, p.place || undefined, { name: p.name, path: p.path });
+  // Other live PGs in the same main area, for people comparing nearby options.
+  let nearby: Listing[] = [];
+  if (live) try { nearby = (await liveListings()).filter((x) => x.id !== p.id && x.city === p.city && x.mainArea === p.mainArea).slice(0, 4); } catch { /* optional */ }
   const mapUrl = p.lat != null && p.lng != null ? `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}` : null;
 
   return (
@@ -90,15 +134,13 @@ export default async function PgPage({ params }: { params: Promise<{ id: string 
       {/* Ads only on PG pages with enough of their own content: several photos or a real description. */}
       {live && (p.photos.length >= 3 || p.about.length >= 150) && <Ads />}
       {live && <TrackView pg={p.id} />}
+      {live && <JsonLd data={{ "@context": "https://schema.org", "@graph": [pgLd(p, reviews.ready ? reviews.rating : { avg: 0, count: 0 }), breadcrumbLd(crumbs)] }} />}
       <div className="wrap" style={{ marginTop: 18 }}>
-        <div className="row" style={{ gap: 8 }}>
-          <Link href="/" className="btn ghost small">← All PGs</Link>
-          <Link href={areaPath(p.mainArea, undefined, p.city)} className="btn ghost small">PGs in {p.mainArea}</Link>
-        </div>
+        <Breadcrumbs crumbs={crumbs} />
         {!live && <p className="msg warn" style={{ marginTop: 10 }}>Preview: this PG is not shown to the public right now.</p>}
         <div className="pgpage" style={{ marginTop: 14 }}>
           <div className="g-gal">
-            <Gallery photos={p.photos} name={p.name} />
+            <Gallery photos={p.photos} name={p.name} where={p.areaLabel} />
           </div>
 
           <div className="g-info card pad stack">
@@ -182,6 +224,18 @@ export default async function PgPage({ params }: { params: Promise<{ id: string 
               )}
           </div>
         </div>
+        <section className="card pad" style={{ marginTop: 16 }}>
+          <h2 style={{ fontSize: 18 }}>More PGs in {p.mainArea}</h2>
+          {nearby.length > 0 && (
+            <ul style={{ marginTop: 8, paddingLeft: 18, display: "grid", gap: 6 }}>
+              {nearby.map((x) => <li key={x.id}><Link href={x.path}>{x.name}</Link> <span className="muted small">· {x.areaLabel}</span></li>)}
+            </ul>
+          )}
+          <p className="small" style={{ marginTop: 8 }}>
+            <Link href={areaPath(p.mainArea, undefined, p.city)}>See all PGs in {p.mainArea}</Link>
+            {p.place && p.place !== p.mainArea && <> · <Link href={areaPath(p.mainArea, p.place, p.city)}>PGs in {p.place}</Link></>}
+          </p>
+        </section>
         <div className="bar-space" aria-hidden="true" />
       </div>
       <div className="mobile-contact">
