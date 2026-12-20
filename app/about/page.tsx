@@ -34,8 +34,7 @@ export default function About() {
       </p>
       <h2>Who runs it</h2>
       <p>
-        FindPG is built and run in Bangalore by Sri Nikesh Ramesh, a software developer who has lived in PGs and knows how
-        much time the search takes. Questions and ideas are welcome on the <Link href="/contact">contact page</Link>.
+        FindPG is built and run from Bangalore. Questions and ideas are welcome on the <Link href="/contact">contact page</Link>.
       </p>
       <h2>Ads</h2>
       <p>FindPG is free to use and may show ads to cover its running costs. Ads never decide which PGs appear or in what order.</p>
